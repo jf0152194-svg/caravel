@@ -950,6 +950,21 @@ html[data-theme="light"] .pr-card,html[data-theme="light"] .pr-plan,html[data-th
   html:not([data-theme="light"]) .mnav-pill button.on{background:#2c2c2e;box-shadow:none;color:var(--text)}
 }
 .mnav-pill .nav-prof>span:last-child{color:inherit!important;font-weight:600!important}
+
+/* ---------- Clean edges: flat cards, no frames (dark) ---------- */
+html:not([data-theme="light"]) .panel.home, html:not([data-theme="light"]) .panel.profile{background:none!important;box-shadow:none!important;border:0!important}
+html:not([data-theme="light"]) :is(.acc-card,.acc-row,.acc-live,.acc-ch,.acc-quick button,.acc-profile,.acc-b2,.acc-empty,.jsheet .j-moods button){border:0!important;box-shadow:none!important;background:#1c1c1e!important}
+html:not([data-theme="light"]) .acc-empty{background:#111113!important}
+html:not([data-theme="light"]) .acc-ic{border:0;background:#2c2c2e}
+html:not([data-theme="light"]) .acc-live-img{background:#2c2c2e}
+html:not([data-theme="light"]) .ch-row{background:#2c2c2e}
+html:not([data-theme="light"]) .acc-card:hover,html:not([data-theme="light"]) .acc-row:hover{background:#242426!important}
+html:not([data-theme="light"]) .acc-av,html:not([data-theme="light"]) .acc-av .av-ini{box-shadow:none}
+@media (max-width:760px){
+  html:not([data-theme="light"]) .app{background:none;border:0;box-shadow:none}
+  .acc-card,.acc-row{border-radius:22px}
+}
+.ch-row.done i{display:none}
 </style>
 </head>
 <body data-mtab="home">
