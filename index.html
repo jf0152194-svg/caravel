@@ -862,6 +862,94 @@ tr.lg-me td{background:rgba(224,168,79,.08)}
   .smart-row{flex-wrap:wrap}
 }
 body.replay .mquick, body.replay .qchips{display:none!important}
+
+/* =====================================================================
+   PURE BLACK · minimal futuristic (dark theme)
+   ===================================================================== */
+:root{
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif;
+  --font-d:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif;
+}
+html:not([data-theme="light"]){
+  --bg:#000; --text:#f5f5f7; --muted:#8e8e93; --dim:#5a5a5f;
+  --glass:#0b0b0c; --glass-strong:rgba(28,28,30,.82); --glass-soft:#1c1c1e;
+  --edge:rgba(255,255,255,.09); --spec:rgba(255,255,255,.22); --spec-soft:rgba(255,255,255,.05);
+  --shadow:none; --panel2:#1c1c1e; --hover:#242426; --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.13);
+  --lens:linear-gradient(180deg,#2c2c2e,#1f1f21);
+}
+html:not([data-theme="light"]) body{background:#000}
+html:not([data-theme="light"]) body::before{display:none}
+html:not([data-theme="light"]) .panel{background:#0b0b0c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);-webkit-backdrop-filter:none;backdrop-filter:none}
+html:not([data-theme="light"]) .panel::before{display:none}
+body,button,input,select,textarea{font-family:var(--font)}
+.num{font-family:var(--font)!important;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.field input,.irow input[type=number],.legend .kv em{font-family:var(--font)!important;font-variant-numeric:tabular-nums}
+.brand,.acc-bal,.acc-h,.h-price,.jr-card b,.big{font-family:var(--font-d)!important;letter-spacing:-.025em}
+.acc-bal{font-weight:700;font-size:48px}
+.acc-h{font-weight:700}
+/* header avatar */
+.hdr-av{width:38px;height:38px;border-radius:50%;padding:0;overflow:hidden;flex:none;border:1px solid var(--line2);background:var(--panel2);display:grid;place-items:center}
+.av-img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.av-ini{font:700 15px var(--font-d);color:#1a1204;width:100%;height:100%;display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,#f2c77a,#c98a2e)}
+.acc-av{overflow:hidden;padding:0} .acc-av .av-ini{font-size:17px}
+/* profile screen */
+.profile{display:none}
+.pr{display:flex;flex-direction:column;gap:14px;padding:8px 4px 20px}
+.pr-title{text-align:center;font:700 20px var(--font-d);margin:6px 0 8px;letter-spacing:-.02em}
+.pr-card,.pr-plan,.pr-group{border-radius:26px;background:#1c1c1e;overflow:hidden}
+html[data-theme="light"] .pr-card,html[data-theme="light"] .pr-plan,html[data-theme="light"] .pr-group{background:var(--glass-strong);border:1px solid var(--line)}
+.pr-card{padding:20px}
+.pr-top{display:flex;align-items:center;gap:16px}
+.pr-av{position:relative;width:72px;height:72px;border-radius:50%;padding:0;flex:none}
+.pr-av .av-img,.pr-av .av-ini{width:72px;height:72px} .pr-av .av-ini{font-size:28px}
+.pr-cam{position:absolute;right:-2px;bottom:-2px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#2c2c2e;border:2px solid #1c1c1e;color:var(--text)}
+.pr-cam svg{width:14px;height:14px}
+.pr-name{flex:1;text-align:left;padding:0;min-width:0} .pr-name b{display:block;font:700 22px var(--font-d);letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis} .pr-name small{color:var(--muted);font-size:13px}
+.chev{color:var(--dim);font-size:22px;line-height:1;margin-left:auto}
+.pr-stats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:18px}
+.pr-stats b{display:block;font-size:20px;font-weight:600} .pr-stats span{color:var(--muted);font-size:13px}
+.pr-plan{position:relative;padding:20px;background:radial-gradient(120% 140% at 100% 100%,rgba(224,168,79,.35),transparent 55%),radial-gradient(90% 120% at 60% 120%,rgba(120,90,255,.25),transparent 60%),#1c1c1e}
+.pr-plan div{display:flex;align-items:center;justify-content:space-between} .pr-plan b{font:700 26px var(--font-d);letter-spacing:-.02em}
+.pr-badge{padding:6px 14px;border-radius:999px;background:rgba(224,168,79,.18);color:var(--acct);font-size:13px;font-weight:600}
+.pr-plan p{margin:8px 0 0;font-size:14px} .pr-plan p.num{font-weight:600}
+.pr-row{width:100%;display:flex;align-items:center;gap:16px;padding:15px 20px;text-align:left;font-size:16px;position:relative}
+.pr-row+.pr-row::before{content:"";position:absolute;left:60px;right:0;top:0;height:1px;background:var(--line)}
+.pr-row:active{background:var(--hover)}
+.pr-ic{width:24px;height:24px;color:var(--text);flex:none} .pr-ic svg{width:24px;height:24px}
+.pr-l{flex:1}
+.pr-row .dot{width:8px;height:8px;border-radius:50%;background:#ef5350}
+.pr-sw{width:50px;height:30px;border-radius:999px;background:#39393d;position:relative;transition:background .2s;flex:none}
+.pr-sw i{position:absolute;left:2px;top:2px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.pr-sw.on{background:var(--acct)} .pr-sw.on i{transform:translateX(20px)}
+.pr-foot{text-align:center;color:var(--dim);font-size:11.5px;margin:4px 0 0}
+.pr-modal{padding:0 14px 14px} .modal:has(.pr-modal){width:min(440px,100%)}
+/* mini ticker + nav avatar */
+.mtick{display:none}
+.nav-av{width:26px;height:26px;border-radius:50%;overflow:hidden;display:block}
+.nav-av .av-ini{font-size:12px}
+.nav-prof.on .nav-av{box-shadow:0 0 0 2px var(--acct)}
+@media (min-width:761px){ .hdr-av{display:grid} }
+@media (max-width:760px){
+  .hdr-av{display:none}
+  .mnav-pill{grid-template-columns:repeat(5,1fr)!important}
+  .mnav-pill [data-mt="explore"]{order:4} .mnav-pill .nav-prof{order:5}
+  body[data-mtab="profile"] .watch, body[data-mtab="profile"] .center, body[data-mtab="profile"] .side, body[data-mtab="profile"] .top, body[data-mtab="profile"] .home{display:none}
+  body[data-mtab="profile"] .profile{display:block;background:none;border:0;box-shadow:none;min-height:calc(100vh - 120px)}
+  body[data-mtab="profile"] .profile::before{display:none}
+  .mtick{position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:41;display:none;align-items:center;gap:12px;padding:8px 18px 8px 8px;height:62px;border-radius:999px;text-align:left;
+    background:rgba(28,28,30,.86);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);border:1px solid rgba(255,255,255,.1);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  html[data-theme="light"] .mtick{background:rgba(255,255,255,.85);border-color:var(--line2)}
+  body:is([data-mtab="home"],[data-mtab="profile"],[data-mtab="markets"],[data-mtab="explore"]) .mtick{display:flex}
+  body:is([data-mtab="home"],[data-mtab="profile"],[data-mtab="markets"],[data-mtab="explore"]) .home .acc,
+  body:is([data-mtab="home"],[data-mtab="profile"],[data-mtab="markets"],[data-mtab="explore"]) .pr{padding-bottom:180px}
+  .mtick .coin{width:46px;height:46px;flex:none}
+  .mt-txt{flex:1;min-width:0;display:flex;flex-direction:column} .mt-txt b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .mt-txt small{font-size:13px}
+  .mt-sp{width:72px;height:28px;flex:none} .mt-sp path{fill:none;stroke-width:2;vector-effect:non-scaling-stroke} .mt-sp.up path{stroke:#26b5a0} .mt-sp.down path{stroke:#ef5350}
+  .mt-up{font-size:20px;color:var(--muted);transform:translateY(4px)}
+  html:not([data-theme="light"]) .mnav-pill, html:not([data-theme="light"]) .mnav-search{background:rgba(28,28,30,.86);border-color:rgba(255,255,255,.1)}
+  html:not([data-theme="light"]) .mnav-pill button.on{background:#2c2c2e;box-shadow:none;color:var(--text)}
+}
+.mnav-pill .nav-prof>span:last-child{color:inherit!important;font-weight:600!important}
 </style>
 </head>
 <body data-mtab="home">
@@ -881,6 +969,7 @@ body.replay .mquick, body.replay .qchips{display:none!important}
       <div class="stat"><span>24h volume</span><b class="num" id="h-vol">—</b></div>
     </div>
     <div class="acct">
+      <button class="hdr-av" id="hdr-av" title="Your profile" aria-label="Your profile"></button>
       <div class="acct-chip" id="acct-chip" role="button" tabindex="0" title="Open your account">
         <div class="stat"><span>Equity</span><b class="num" id="a-eq">—</b></div>
         <div class="stat"><span>Profit / loss</span><b class="num" id="a-pnl">—</b></div>
@@ -900,6 +989,7 @@ body.replay .mquick, body.replay .qchips{display:none!important}
   </header>
 
   <section class="panel home" id="home" aria-label="Account"></section>
+  <section class="panel profile" id="profile" aria-label="Profile"></section>
 
   <aside class="watch panel">
     <div class="ph"><h3>Markets</h3><span class="muted" style="font-size:11px">USDT</span></div>
@@ -1041,13 +1131,16 @@ body.replay .mquick, body.replay .qchips{display:none!important}
 </div>
 <div id="toasts"></div>
 <div class="jsheet" id="jsheet" hidden></div>
+<input type="file" id="av-file" accept="image/*" hidden>
 <div class="ctx" id="ctx" hidden></div>
 <div class="mquick" id="mquick"><button class="sell" data-q="sell">Sell</button><button class="buy" data-q="buy">Buy</button></div>
+<button class="mtick" id="mtick" aria-label="Open chart"></button>
 <nav class="mnav" id="mnav" aria-label="Main navigation">
   <div class="mnav-pill">
     <button data-mt="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
     <button data-mt="chart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><span>Chart</span></button>
     <button data-mt="trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M7 4 4 7M7 4l3 3M17 20V4m0 16-3-3m3 3 3-3"/></svg><span>Trade</span></button>
+    <button data-mt="profile" class="nav-prof"><span class="nav-av" id="nav-av"></span><span>Profile</span></button>
     <button data-mt="explore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg><span>Explore</span></button>
   </div>
   <button class="mnav-search" id="m-search" aria-label="Search coins"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
@@ -2827,6 +2920,8 @@ function setMTab(t){
   document.body.dataset.mtab = t;
   document.querySelectorAll('#mnav button[data-mt]').forEach(b => b.classList.toggle('on', b.dataset.mt === t));
   if (t === 'home') renderHome();
+  if (t === 'profile') renderProfile();
+  renderMTick();
   window.scrollTo(0, 0);
 }
 $('#mnav').addEventListener('click', e => { const b = e.target.closest('button[data-mt]'); if (b) setMTab(b.dataset.mt); });
@@ -3243,7 +3338,7 @@ function accountHTML(){
   const ini = (pr.emoji || pr.name.trim()[0] || 'C').toUpperCase();
   const watch = S.watch.slice(0, 5).map(s => { const t = tickers[s]; return `<button class="acc-row" data-acc-go="${s}">${coinHTML(base(s))}<span class="acc-nm"><b>${esc(NAMES[base(s)] || base(s))}</b><small>${esc(base(s))}/USDT</small></span><span class="acc-v"><b class="num">${t ? fmtP(t.last) : '—'}</b>${t ? `<span class="chg num ${cls(t.chg)}">${fmtPct(t.chg)}</span>` : ''}</span></button>`; }).join('');
   return `<div class="acc">
-    <button class="acc-profile" data-acc="profile" title="Edit your name"><span class="acc-av">${esc(ini)}</span><span><b>@${esc(pr.handle)}</b><small>${esc(pr.name)} · Paper trader</small></span></button>
+    <button class="acc-profile" data-acc="profile" title="Edit your name"><span class="acc-av">${avatarHTML()}</span><span><b>@${esc(pr.handle)}</b><small>${esc(pr.name)} · Paper trader</small></span></button>
     <div class="acc-bal num">${fmtUSD(eq)}</div>
     <div class="acc-chg"><span class="num ${cls(pnl)}">${fmtSigned(pnl)}</span><span class="acc-pill num ${pnl >= 0 ? 'up' : 'down'}">${fmtPct(pct)}</span><span class="muted">all time</span></div>
     <button class="acc-card" data-acc="trade"><span class="acc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="3"/><circle cx="15.5" cy="12" r="1.6"/></svg></span><span class="acc-nm"><b>Cash</b><small class="acc-accent">Ready to trade · USDT</small></span><b class="num">${fmtUSD(freeCash())}</b></button>
@@ -3288,6 +3383,115 @@ function openAccount(){ openModal(`<header><h2>Account</h2><button class="x-btn"
 $('#acct-chip').onclick = openAccount;
 $('#acct-chip').onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openAccount(); } };
 
+
+/* ---------------- Profile picture + Profile screen ---------------- */
+function avatarHTML(cls = ''){
+  const pr = S.profile, ini = (pr.name.trim()[0] || 'C').toUpperCase();
+  return pr.avatar ? `<img class="av-img ${cls}" src="${pr.avatar}" alt="">` : `<span class="av-ini ${cls}">${esc(ini)}</span>`;
+}
+function paintAvatars(){
+  $('#hdr-av').innerHTML = avatarHTML(); $('#nav-av').innerHTML = avatarHTML();
+}
+function pickAvatar(){ $('#av-file').value = ''; $('#av-file').click(); }
+$('#av-file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => {
+    const c = document.createElement('canvas'), n = 192; c.width = c.height = n;
+    const k = Math.min(img.width, img.height), g = c.getContext('2d');
+    g.drawImage(img, (img.width - k) / 2, (img.height - k) / 2, k, k, 0, 0, n, n);
+    S.profile.avatar = c.toDataURL('image/jpeg', 0.85); URL.revokeObjectURL(url);
+    try { save(); } catch { delete S.profile.avatar; toast('That picture is too big to save.', 'err'); return; }
+    paintAvatars(); renderProfile(); renderHome(); toast('Profile picture updated.', 'ok');
+  };
+  img.onerror = () => toast('Couldn’t read that image.', 'err');
+  img.src = url;
+});
+const ICO = {
+  edit: '<path d="M4 20l4-1 10-10-3-3L5 16z"/>', cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  journal: '<path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M8 7h6M8 11h6"/>',
+  league: '<path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
+  bell: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>', leaf: '<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19 13 11"/>',
+  moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>', key: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
+  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
+  reset: '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>', replay: '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="m10 9 5 3-5 3z"/>'};
+const ic = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>`;
+function profileHTML(){
+  const pr = S.profile, closed = S.history.filter(h => h.pnl != null), wins = closed.filter(h => h.pnl > 0).length, eq = equity(), pnl = eq - START_CASH;
+  const row = (k, icon, label, right = '<span class="chev">›</span>') => `<button class="pr-row" data-pr-act="${k}"><span class="pr-ic">${ic(icon)}</span><span class="pr-l">${label}</span>${right}</button>`;
+  const sw = on => `<span class="pr-sw${on ? ' on' : ''}"><i></i></span>`;
+  return `<div class="pr">
+    <h1 class="pr-title">Profile</h1>
+    <div class="pr-card">
+      <div class="pr-top"><button class="pr-av" data-pr-act="avatar" title="Change picture">${avatarHTML()}<span class="pr-cam">${ic('cam')}</span></button>
+        <button class="pr-name" data-pr-act="edit"><b>${esc(pr.handle)}</b><small>${esc(pr.name)}</small></button><span class="chev">›</span></div>
+      <div class="pr-stats"><div><b class="num">${closed.length}</b><span>Trades</span></div><div><b class="num">${closed.length ? Math.round(wins / closed.length * 100) + '%' : '—'}</b><span>Win rate</span></div><div><b class="num">${streakNow()}</b><span>Day streak</span></div></div>
+    </div>
+    <div class="pr-plan"><div><b>Paper</b><span class="pr-badge">Your account</span></div><p>Trade live markets with $10,000 of virtual money.</p><p class="num ${cls(pnl)}">${fmtUSD(eq)} · ${fmtSigned(pnl)} all time</p></div>
+    <div class="pr-group">
+      ${row('journal', 'journal', 'Journal')}
+      ${row('league', 'league', 'League')}
+      ${row('alerts', 'bell', 'Alerts', `${S.alerts.filter(a => a.status === 'active').length + S.smart.filter(a => a.status === 'active').length ? '<span class="dot"></span>' : ''}<span class="chev">›</span>`)}
+      ${row('replay', 'replay', 'Practise in Replay')}
+    </div>
+    <div class="pr-group">
+      ${row('calm', 'leaf', 'Calm mode', sw(S.calm))}
+      ${row('theme', 'moon', 'Dark mode', sw(S.theme !== 'light'))}
+      ${row('help', 'key', 'Keyboard shortcuts')}
+      ${row('invite', 'share', 'Invite a friend')}
+    </div>
+    <div class="pr-group">${row('reset', 'reset', '<span class="down">Reset paper account</span>', '')}</div>
+    <p class="pr-foot">Caravel · paper trading with live Binance prices · not financial advice</p>
+  </div>`;
+}
+function renderProfile(){
+  const m = document.querySelector('.modal .pr');
+  if (m){ m.outerHTML = profileHTML(); return; }
+  if (isMobile()) $('#profile').innerHTML = profileHTML();
+}
+function editProfile(){
+  const n = prompt('Your name', S.profile.name); if (n == null) return;
+  const h = prompt('Your @handle', S.profile.handle); if (h == null) return;
+  S.profile.name = n.trim().slice(0, 30) || 'Trader'; S.profile.handle = h.replace(/[^\w.]/g, '').slice(0, 20) || 'caravel'; save();
+  paintAvatars(); renderProfile(); renderHome();
+}
+function onProfileClick(e){
+  const a = e.target.closest('[data-pr-act]'); if (!a) return;
+  const k = a.dataset.prAct;
+  if (k === 'avatar') return pickAvatar();
+  if (k === 'edit') return editProfile();
+  if (k === 'calm'){ S.calm = !S.calm; save(); applyCalm(); renderProfile(); return; }
+  if (k === 'theme'){ $('#theme').click(); setTimeout(renderProfile, 50); return; }
+  if (k === 'reset'){ closeModal(); $('#reset').click(); return; }
+  if (k === 'help'){ closeModal(); return openHelp(); }
+  closeModal();
+  if (k === 'invite' || k === 'league'){ setBTab('league'); if (isMobile()) setMTab('port'); if (k === 'invite') setTimeout(() => $('#lg-copy') && $('#lg-copy').click(), 120); return; }
+  if (k === 'journal' || k === 'alerts'){ setBTab(k); if (isMobile()) setMTab('port'); return; }
+  if (k === 'replay'){ if (isMobile()) setMTab('chart'); setTimeout(startReplay, 80); }
+}
+$('#profile').addEventListener('click', onProfileClick);
+function openProfile(){ openModal(`<header><h2>Profile</h2><button class="x-btn" data-close aria-label="Close">×</button></header><div class="mbody pr-modal">${profileHTML()}</div>`, bg => bg.addEventListener('click', onProfileClick)); }
+$('#hdr-av').onclick = openProfile;
+
+/* ---------------- Mini ticker above the tab bar (phone) ---------------- */
+let tickSpark = {s: '', d: null};
+async function loadTickSpark(s){
+  tickSpark = {s, d: null};
+  try { const rows = await api(`/api/v3/klines?symbol=${s}&interval=15m&limit=96`); if (tickSpark.s === s){ tickSpark.d = rows.map(r => +r[4]); renderMTick(); } } catch {}
+}
+function renderMTick(){
+  const el = $('#mtick'); if (!el) return;
+  const s = S.symbol, t = tickers[s];
+  if (tickSpark.s !== s) loadTickSpark(s);
+  const d = tickSpark.d, up = t ? t.chg >= 0 : true;
+  let path = '';
+  if (d && d.length > 1){ const lo = Math.min(...d), hi = Math.max(...d), W = 120, H = 30; path = d.map((v, i) => `${i ? 'L' : 'M'}${(i / (d.length - 1) * W).toFixed(1)},${(H - (v - lo) / (hi - lo || 1) * H).toFixed(1)}`).join(''); }
+  el.innerHTML = `${coinHTML(base(s))}<span class="mt-txt"><b><span>${base(s)}</span> <span class="num">${t ? fmtP(t.last) : '—'}</span></b><small class="num ${up ? 'up' : 'down'}">${t ? fmtPct(t.chg) : ''} today</small></span>
+    <svg class="mt-sp ${up ? 'up' : 'down'}" viewBox="-2 -2 124 34" preserveAspectRatio="none"><path d="${path}"/></svg><span class="mt-up">⌃</span>`;
+}
+$('#mtick').onclick = () => setMTab('chart');
+setInterval(() => { if (isMobile() && ['home', 'profile', 'markets', 'explore'].includes(document.body.dataset.mtab)) renderMTick(); }, 2000);
+
 /* ---------------- Start ---------------- */
 if (!S.watch.includes(S.symbol)) S.watch.unshift(S.symbol);
 applyTheme();
@@ -3295,7 +3499,7 @@ makePriceSeries();
 applyScale();
 renderToolbar(); renderDrawbar(); renderWatch(); renderForm(); renderTab();
 if (isMobile()) renderHome();
-applyCalm();
+applyCalm(); paintAvatars(); renderMTick();
 loadTickers(marketSymbols());
 S.watch.forEach(loadSpark);
 syncMarketStream();
