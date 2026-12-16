@@ -635,6 +635,79 @@ tr.click:hover td{background:var(--hover)}
 .spread span{font-size:11px;overflow:hidden;text-overflow:ellipsis}
 .spread b{font-size:15px}
 @media (prefers-reduced-motion:reduce){ body::before{animation:none} }
+
+/* ---------- Sell / Buy chips on the chart ---------- */
+.qchips{position:absolute;top:10px;right:92px;z-index:5;display:flex;align-items:center;gap:4px;padding:4px;border-radius:16px;
+  background:var(--glass-strong);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--spec-soft),0 8px 24px rgba(0,0,0,.25)}
+.qc{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:5px 11px;border-radius:12px;min-width:92px;color:#fff;transition:filter .15s,transform .14s}
+.qc small{font-size:9.5px;font-weight:700;letter-spacing:.08em;opacity:.85}
+.qc b{font-size:13px;font-weight:600}
+.qc.sell{background:linear-gradient(180deg,#ff7b7b,#d94545);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.qc.buy{background:linear-gradient(180deg,#40d3bc,#1f9b89);box-shadow:inset 0 1px 0 rgba(255,255,255,.4);align-items:flex-end}
+.qc:hover{filter:brightness(1.08)} .qc:active{transform:scale(.96)}
+.qc-spr{font-size:10.5px;color:var(--muted);padding:0 4px;min-width:34px;text-align:center}
+.float-bar{top:62px}
+
+.tpsl .field{min-width:0;padding:0 10px} .tpsl .field input{min-width:0;width:100%}
+/* ---------- Watchlist change pills ---------- */
+.wrow .px span{display:inline-block;margin-top:2px;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:600}
+.wrow .px span.up{background:rgba(38,181,160,.15)} .wrow .px span.down{background:rgba(239,91,91,.15)}
+
+/* ---------- Explore ---------- */
+.ex-mood{display:flex;align-items:center;gap:12px;padding:12px 16px 4px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.ex-bar{flex:1;min-width:120px;height:8px;border-radius:999px;background:rgba(239,91,91,.35);overflow:hidden}
+.ex-bar i{display:block;height:100%;background:linear-gradient(90deg,#1f9b89,#40d3bc);border-radius:999px}
+.ex-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:12px}
+.ex-card{border-radius:18px;background:var(--glass-soft);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--spec-soft);padding:8px}
+.ex-card h4{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:6px 8px 6px}
+.ex-row{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:10px;width:100%;padding:7px 8px;border-radius:12px;text-align:left}
+.ex-row:hover{background:var(--hover)}
+.ex-nm b{display:block;font-size:13px} .ex-nm small{font-size:10.5px;color:var(--muted)}
+.ex-px{text-align:right} .ex-px b{display:block;font-size:12.5px;font-weight:500}
+.chg{display:inline-block;margin-top:2px;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:600}
+.chg.up{background:rgba(38,181,160,.15)} .chg.down{background:rgba(239,91,91,.15)}
+.empty .spinner{margin-bottom:10px}
+@media (max-width:1150px){ .ex-grid{grid-template-columns:1fr 1fr} }
+
+/* ---------- Phone: TradingView-style chart screen ---------- */
+.m-only{display:none}
+@media (max-width:760px){
+  .m-only{display:flex}
+  .mnav{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .mnav button{font-size:10.5px}
+  body[data-mtab="explore"] .watch, body[data-mtab="explore"] .side, body[data-mtab="explore"] .chart-panel{display:none}
+  body[data-mtab="explore"] .bottom{height:auto;min-height:calc(100vh - 220px)}
+  body[data-mtab="explore"] .tabs, body[data-mtab="port"] .tabs{max-width:calc(100% - 20px)}
+  .ex-grid{grid-template-columns:1fr;padding:10px}
+  /* chart tab: compact header, chart fills the screen */
+  body:is([data-mtab="chart"],[data-mtab="explore"],[data-mtab="markets"]) .top{flex-wrap:nowrap;padding:10px 12px;gap:10px}
+  body:is([data-mtab="chart"],[data-mtab="explore"],[data-mtab="markets"]) .top .brand .tag, body:is([data-mtab="chart"],[data-mtab="explore"],[data-mtab="markets"]) .top .stat, body:is([data-mtab="chart"],[data-mtab="explore"],[data-mtab="markets"]) .acct-chip,
+  body:is([data-mtab="chart"],[data-mtab="explore"],[data-mtab="markets"]) .icon-group, body:is([data-mtab="chart"],[data-mtab="explore"],[data-mtab="markets"]) .live{display:none}
+  body:is([data-mtab="chart"],[data-mtab="explore"],[data-mtab="markets"]) .brand{font-size:0;gap:0}
+  body:is([data-mtab="chart"],[data-mtab="explore"],[data-mtab="markets"]) .sym-info{order:0;flex:1;flex-basis:auto;flex-wrap:nowrap;gap:10px}
+  body:is([data-mtab="chart"],[data-mtab="explore"],[data-mtab="markets"]) .h-price{font-size:19px}
+  body:is([data-mtab="chart"],[data-mtab="explore"],[data-mtab="markets"]) .acct{width:auto}
+  body[data-mtab="chart"] .chart-panel{height:calc(100dvh - 226px - env(safe-area-inset-bottom));min-height:380px}
+  body:is([data-mtab="chart"],[data-mtab="explore"],[data-mtab="markets"]) .sym-info .sub, body:is([data-mtab="chart"],[data-mtab="explore"],[data-mtab="markets"]) #h-icon{display:none}
+  body:is([data-mtab="chart"],[data-mtab="explore"],[data-mtab="markets"]) .pair{font-size:14px}
+  body:is([data-mtab="chart"],[data-mtab="explore"],[data-mtab="markets"]) .theme-sw{width:64px;height:34px;padding:0 9px}
+  body:is([data-mtab="chart"],[data-mtab="explore"],[data-mtab="markets"]) .ts-knob{width:26px;height:26px}
+  html[data-theme="light"] body:is([data-mtab="chart"],[data-mtab="explore"],[data-mtab="markets"]) .ts-knob{transform:translateX(30px)}
+  body[data-mtab="chart"] .osc-wrap{height:110px}
+  .toolbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:8px}
+  .toolbar::-webkit-scrollbar{display:none}
+  .toolbar>*{flex:none}
+  .toolbar .seg{flex-wrap:nowrap}
+  .drawbar{display:none}
+  body.m-draw .drawbar{display:flex}
+  #pen-btn.on{background:rgba(224,168,79,.2);color:var(--acct)}
+  .qchips{display:none}
+  .mquick button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.15}
+  .mquick button small{font-size:10px;font-weight:700;letter-spacing:.08em;opacity:.8}
+  .mquick button b{font-size:15px}
+  .legend{max-width:calc(100% - 70px)}
+  .float-bar{top:8px}
+}
 </style>
 </head>
 <body data-mtab="chart">
@@ -681,6 +754,7 @@ tr.click:hover td{background:var(--hover)}
     <section class="panel chart-panel">
       <div class="toolbar">
         <button class="tb-btn symbtn" id="sym-btn" title="Symbol search (Ctrl+K, or just start typing)"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg><span id="tb-sym">BTCUSDT</span></button>
+        <button class="tb-btn icon m-only" id="pen-btn" title="Drawing tools" aria-label="Show drawing tools"><svg class="i" viewBox="0 0 24 24"><path d="M4 20l4-1 10-10-3-3L5 16z"/><path d="M13 7l3 3"/></svg></button>
         <div class="sep"></div>
         <div class="seg" id="intervals"></div>
         <div class="sep"></div>
@@ -704,6 +778,11 @@ tr.click:hover td{background:var(--hover)}
             <div id="chart"></div>
             <svg id="draw-layer" xmlns="http://www.w3.org/2000/svg"></svg>
             <div class="legend" id="legend"></div>
+            <div class="qchips" id="qchips" aria-label="Quick trade">
+              <button class="qc sell" data-q="sell" title="Sell at the best bid"><small>SELL</small><b class="num" id="qc-bid">—</b></button>
+              <span class="qc-spr num" id="qc-spr">—</span>
+              <button class="qc buy" data-q="buy" title="Buy at the best ask"><small>BUY</small><b class="num" id="qc-ask">—</b></button>
+            </div>
             <div class="float-bar" id="float-bar" hidden></div>
             <div class="overlay" id="overlay"><div><div class="spinner"></div>Loading data…</div></div>
           </div>
@@ -737,6 +816,7 @@ tr.click:hover td{background:var(--hover)}
         <button data-tab="orders">Open orders<span class="cnt" id="c-orders">0</span></button>
         <button data-tab="hist">History</button>
         <button data-tab="alerts">Alerts<span class="cnt" id="c-alerts">0</span></button>
+        <button data-tab="explore">Explore</button>
       </div>
       <div class="tabbody" id="tabbody"></div>
     </section>
@@ -803,6 +883,7 @@ tr.click:hover td{background:var(--hover)}
   <button data-mt="markets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Markets</button>
   <button data-mt="chart" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Chart</button>
   <button data-mt="trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M7 4 4 7M7 4l3 3M17 20V4m0 16-3-3m3 3 3-3"/></svg>Trade</button>
+  <button data-mt="explore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>Explore</button>
   <button data-mt="port"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h18v12H3zM8 8V5h8v3"/></svg>Portfolio</button>
 </nav>
 
@@ -1129,6 +1210,7 @@ const chartOpts = {
     vertLine: {color: 'rgba(224,168,79,.45)', labelBackgroundColor: ACC},
     horzLine: {color: 'rgba(224,168,79,.45)', labelBackgroundColor: ACC}},
   localization: {locale: 'en-US'},
+  trackingMode: {exitMode: LC.TrackingModeExitMode.OnTouchEnd},
   autoSize: true,
 };
 const chart = LC.createChart($('#chart'), {...chartOpts, watermark: {visible: true, fontSize: 64, color: 'rgba(128,128,128,0.07)', text: ''}});
@@ -1996,9 +2078,7 @@ function renderForm(){
   btn.className = 'submit ' + side;
   btn.textContent = perp ? `${side === 'buy' ? 'Long' : 'Short'} ${a} · ${S.lev}x` : `${side === 'buy' ? 'Buy' : 'Sell'} ${a}`;
   $('#fee-label').textContent = perp ? 'Fee (0.05%)' : 'Estimated fee (0.1%)';
-  $('#mquick .buy').textContent = perp ? 'Long' : 'Buy';
-  $('#mquick .sell').textContent = perp ? 'Short' : 'Sell';
-  renderLev(); updateFee();
+  renderLev(); updateFee(); renderChips();
 }
 function updateFee(){
   const t = parseNum($('#f-total').value), perp = isPerp();
@@ -2257,6 +2337,8 @@ function renderTab(){
         <td class="r num">${fmtP(h.price)}</td><td class="r num">${fmtQ(h.qty)}</td><td class="r num">${fmtUSD(h.total)}</td><td class="r num muted">${fmtUSD(h.fee)}</td>
         <td class="r num ${h.pnl == null ? 'muted' : cls(h.pnl)}">${h.pnl == null ? '—' : fmtSigned(h.pnl)}</td></tr>`).join('')}
       </tbody></table>` : '<div class="empty">No trades yet.</div>';
+  } else if (tab === 'explore'){
+    renderExplore(body);
   } else if (tab === 'alerts'){
     body.innerHTML = `<div class="sumrow"><span class="muted">Price alerts fire while this tab is open, with a sound and a browser notification.</span><div class="spacer"></div><button class="btn" id="al-new">Create alert</button></div>
       ${S.alerts.length ? `<table><thead><tr><th>Pair</th><th>Condition</th><th class="r">Price</th><th class="r">Last price</th><th>Trigger</th><th>Status</th><th>Created</th><th></th></tr></thead><tbody>
@@ -2523,6 +2605,7 @@ function flush(){
   if (dirty.has('header')) renderHeader();
   if (dirty.has('form')){ $('#f-avail').textContent = availText(); if (otype === 'market') recalcFromQty(); }
   if (dirty.has('book') && bookView === 'book') renderBook();
+  if (dirty.has('book')) renderChips();
   if (dirty.has('trades') && bookView === 'trades') renderTrades();
   if (dirty.has('watch')) document.querySelectorAll('.wrow').forEach(r => r.classList.toggle('sel', r.dataset.s === S.symbol));
   const structural = (tab === 'port' && (dirty.has('orders') || dirty.has('hist') || dirty.has('pos'))) || (tab === 'orders' && dirty.has('orders')) || (tab === 'hist' && dirty.has('hist')) || (tab === 'alerts' && dirty.has('alerts')) || (tab === 'pos' && dirty.has('pos'));
@@ -2536,7 +2619,13 @@ function flush(){
 setInterval(() => mark('port'), 2000);
 
 /* ---------------- Phone navigation ---------------- */
+function setBTab(t){
+  if (tab === t) return;
+  tab = t; document.querySelectorAll('#btabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === t)); renderTab();
+}
 function setMTab(t){
+  if (t === 'explore') setBTab('explore');
+  else if (t === 'port' && tab === 'explore') setBTab('port');
   document.body.dataset.mtab = t;
   document.querySelectorAll('#mnav button').forEach(b => b.classList.toggle('on', b.dataset.mt === t));
   window.scrollTo(0, 0);
@@ -2548,6 +2637,54 @@ $('#mquick').addEventListener('click', e => {
   setMTab('trade');
   setTimeout(() => document.querySelector('.trade').scrollIntoView({block: 'start'}), 0);
 });
+
+/* ---------------- Sell / Buy chips on the chart ---------------- */
+function renderChips(){
+  const b = book.bids[0]?.[0], a = book.asks[0]?.[0];
+  $('#qc-bid').textContent = b ? fmtP(b) : '—';
+  $('#qc-ask').textContent = a ? fmtP(a) : '—';
+  $('#qc-spr').textContent = a && b ? fmtP(a - b) : '—';
+  const perp = isPerp();
+  $('#qchips .sell small').textContent = perp ? 'SHORT' : 'SELL';
+  $('#qchips .buy small').textContent = perp ? 'LONG' : 'BUY';
+  // phone: the big buttons under the chart show the live prices too
+  $('#mquick .sell').innerHTML = `<small>${perp ? 'SHORT' : 'SELL'}</small><b class="num">${b ? fmtP(b) : '—'}</b>`;
+  $('#mquick .buy').innerHTML = `<small>${perp ? 'LONG' : 'BUY'}</small><b class="num">${a ? fmtP(a) : '—'}</b>`;
+}
+$('#qchips').addEventListener('click', e => {
+  const b = e.target.closest('[data-q]'); if (!b) return;
+  side = b.dataset.q; otype = 'market'; renderForm(); recalcFromQty();
+  if (isMobile()){ setMTab('trade'); setTimeout(() => document.querySelector('.trade').scrollIntoView({block: 'start'}), 0); }
+  $('#f-qty').focus();
+});
+
+/* ---------------- Explore: top movers ---------------- */
+let exploreTs = 0;
+async function renderExplore(body){
+  if (!ALL || Date.now() - exploreTs > 60000){
+    body.innerHTML = '<div class="empty"><div class="spinner"></div>Loading the market…</div>';
+    try { ALL = null; await loadAllPairs(); exploreTs = Date.now(); }
+    catch { body.innerHTML = '<div class="empty">Could not load market data. <button class="mini" id="ex-retry">Try again</button></div>'; return; }
+    if (tab !== 'explore') return;
+  }
+  const liquid = ALL.filter(r => r.qv > 5e6 && !/^(USDC|FDUSD|TUSD|BUSD|DAI|USDP|USD1|USDE|PYUSD|EUR|AEUR|XUSD|RLUSD)USDT$/.test(r.s) && !/(UP|DOWN|BULL|BEAR)USDT$/.test(r.s));
+  const gain = [...liquid].sort((a, b) => b.chg - a.chg).slice(0, 8);
+  const lose = [...liquid].sort((a, b) => a.chg - b.chg).slice(0, 8);
+  const vol = liquid.slice(0, 8);
+  const up = liquid.filter(r => r.chg >= 0).length, mood = liquid.length ? up / liquid.length * 100 : 50;
+  const row = r => `<button class="ex-row" data-go="${r.s}">${coinHTML(r.a, true)}<span class="ex-nm"><b>${esc(r.a)}</b><small>${fmtBig(r.qv)} vol</small></span><span class="ex-px"><b class="num">${fmtP(r.last)}</b><span class="chg num ${cls(r.chg)}">${fmtPct(r.chg)}</span></span></button>`;
+  const card = (t, rows) => `<div class="ex-card"><h4>${t}</h4>${rows.map(row).join('')}</div>`;
+  body.innerHTML = `<div class="ex-mood"><span>Market mood (24h)</span><div class="ex-bar"><i style="width:${mood.toFixed(0)}%"></i></div><b class="num ${mood >= 50 ? 'up' : 'down'}">${mood.toFixed(0)}% of coins up</b></div>
+    <div class="ex-grid">${card('Top gainers', gain)}${card('Top losers', lose)}${card('Most traded', vol)}</div>`;
+}
+$('#tabbody').addEventListener('click', e => {
+  const g = e.target.closest('[data-go]');
+  if (g){ selectSymbol(g.dataset.go); if (isMobile()) setMTab('chart'); return; }
+  if (e.target.id === 'ex-retry'){ exploreTs = 0; renderTab(); }
+});
+
+/* Phone: drawing tools only when the pen is on */
+$('#pen-btn').onclick = () => { const on = document.body.classList.toggle('m-draw'); $('#pen-btn').classList.toggle('on', on); };
 
 /* ---------------- Start ---------------- */
 if (!S.watch.includes(S.symbol)) S.watch.unshift(S.symbol);
