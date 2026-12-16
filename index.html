@@ -708,9 +708,74 @@ tr.click:hover td{background:var(--hover)}
   .legend{max-width:calc(100% - 70px)}
   .float-bar{top:8px}
 }
+
+/* ---------- Account (Home) ---------- */
+.home{display:none}
+.acct-chip{cursor:pointer;transition:border-color .2s,background .2s}
+.acct-chip:hover{border-color:rgba(224,168,79,.5)}
+.acc{display:flex;flex-direction:column;gap:12px;padding:16px}
+.acc-profile{align-self:flex-start;display:flex;align-items:center;gap:10px;padding:5px 18px 5px 5px;border-radius:999px;text-align:left;
+  background:var(--glass-soft);border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--spec-soft)}
+.acc-av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:700 17px "Space Grotesk",Inter,sans-serif;color:#1a1204;
+  background:linear-gradient(135deg,#f2c77a,#c98a2e);box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.acc-profile b{display:block;font-size:15px} .acc-profile small{font-size:11.5px;color:var(--muted)}
+.acc-bal{font:600 46px/1.05 "Space Grotesk",Inter,sans-serif;letter-spacing:-.03em;margin-top:6px}
+.acc-chg{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600}
+.acc-chg .muted{font-size:12px;font-weight:500}
+.acc-pill{padding:2px 8px;border-radius:8px;color:#fff;font-size:13px}
+.acc-pill.up{background:#1f9b89} .acc-pill.down{background:#d94545}
+.acc-card,.acc-row{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:14px;width:100%;padding:14px 18px;border-radius:24px;text-align:left;
+  background:var(--glass-soft);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--spec-soft);transition:background .2s,transform .14s}
+.acc-card:hover,.acc-row:hover{background:var(--hover)} .acc-card:active,.acc-row:active{transform:scale(.98)}
+.acc-card>b{font-size:16px;font-weight:600}
+.acc-ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--panel2);border:1px solid var(--line)}
+.acc-ic svg{width:22px;height:22px}
+.acc-nm b{display:block;font-size:15px} .acc-nm small{font-size:12px;color:var(--muted)}
+.acc-accent{color:var(--acct)!important}
+.acc-row .coin{width:44px;height:44px}
+.acc-v{text-align:right} .acc-v b{display:block;font-size:14.5px;font-weight:600} .acc-v small{font-size:12px}
+.acc-live{position:relative;display:grid;grid-template-columns:1fr 96px;gap:14px;align-items:center;padding:18px;border-radius:26px;
+  background:var(--glass-soft);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--spec-soft)}
+.acc-live small{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--acct)}
+.acc-live p{font-size:17px;line-height:1.3;margin:6px 0 10px;font-weight:500}
+.acc-link{color:var(--acct);font-weight:600;font-size:13.5px;padding:0}
+.acc-live-img{width:96px;height:96px;border-radius:22px;display:grid;place-items:center;background:var(--panel2)}
+.acc-live-img .coin{width:62px;height:62px;font-size:16px}
+.acc-x{position:absolute;top:10px;right:10px;width:26px;height:26px;border-radius:50%;background:var(--glass-strong);color:var(--muted);font-size:16px;z-index:2}
+.acc-h{display:flex;align-items:center;gap:6px;font:700 22px "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;padding:10px 2px 0;align-self:flex-start}
+.acc-h span{color:var(--muted);font-size:22px}
+.acc-empty{padding:16px 18px;border-radius:22px;border:1px dashed var(--line2);color:var(--muted);font-size:13px}
+.acc-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.acc-btns button{padding:15px;border-radius:999px;font-weight:700;font-size:16px}
+.acc-b2{background:var(--glass-soft);border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--spec-soft)}
+.acc-b1{background:linear-gradient(180deg,#f2c77a,#d4963a);color:#1a1204;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 18px rgba(224,168,79,.28)}
+.acc-modal{padding:0}
+.modal:has(.acc-modal){width:min(460px,100%)}
+
+/* ---------- Phone nav: glass capsule + round search ---------- */
+@media (max-width:760px){
+  body[data-mtab="home"] .watch, body[data-mtab="home"] .center, body[data-mtab="home"] .side, body[data-mtab="home"] .top{display:none}
+  body[data-mtab="home"] .home{display:block;min-height:calc(100vh - 120px);background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;overflow:visible}
+  .home::before{display:none}
+  .home .acc{padding:8px 4px 16px}
+  .mnav{display:flex!important;gap:10px;align-items:center;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;height:auto!important;
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .mnav::before{display:none}
+  .mnav-pill{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:6px;border-radius:999px;height:68px;
+    background:var(--glass-strong);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--edge);
+    box-shadow:inset 0 1px 0 var(--spec-soft),0 14px 40px rgba(0,0,0,.45)}
+  .mnav-pill button{border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);font-size:10px;font-weight:600}
+  .mnav-pill button svg{width:23px;height:23px}
+  .mnav-pill button.on{color:var(--acct);background:var(--lens);box-shadow:inset 0 1px 0 var(--spec),0 4px 14px rgba(0,0,0,.25)}
+  .mnav-search{width:68px;height:68px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--text);
+    background:var(--glass-strong);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--edge);
+    box-shadow:inset 0 1px 0 var(--spec-soft),0 14px 40px rgba(0,0,0,.45)}
+  .mnav-search svg{width:26px;height:26px}
+  .mnav-search:active,.mnav-pill button:active{transform:scale(.94)}
+}
 </style>
 </head>
-<body data-mtab="chart">
+<body data-mtab="home">
 <div class="app">
 
   <header class="top panel">
@@ -727,7 +792,7 @@ tr.click:hover td{background:var(--hover)}
       <div class="stat"><span>24h volume</span><b class="num" id="h-vol">—</b></div>
     </div>
     <div class="acct">
-      <div class="acct-chip">
+      <div class="acct-chip" id="acct-chip" role="button" tabindex="0" title="Open your account">
         <div class="stat"><span>Equity</span><b class="num" id="a-eq">—</b></div>
         <div class="stat"><span>Profit / loss</span><b class="num" id="a-pnl">—</b></div>
       </div>
@@ -743,6 +808,8 @@ tr.click:hover td{background:var(--hover)}
       </button>
     </div>
   </header>
+
+  <section class="panel home" id="home" aria-label="Account"></section>
 
   <aside class="watch panel">
     <div class="ph"><h3>Markets</h3><span class="muted" style="font-size:11px">USDT</span></div>
@@ -880,11 +947,13 @@ tr.click:hover td{background:var(--hover)}
 <div class="ctx" id="ctx" hidden></div>
 <div class="mquick" id="mquick"><button class="sell" data-q="sell">Sell</button><button class="buy" data-q="buy">Buy</button></div>
 <nav class="mnav" id="mnav" aria-label="Main navigation">
-  <button data-mt="markets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Markets</button>
-  <button data-mt="chart" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Chart</button>
-  <button data-mt="trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M7 4 4 7M7 4l3 3M17 20V4m0 16-3-3m3 3 3-3"/></svg>Trade</button>
-  <button data-mt="explore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>Explore</button>
-  <button data-mt="port"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h18v12H3zM8 8V5h8v3"/></svg>Portfolio</button>
+  <div class="mnav-pill">
+    <button data-mt="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
+    <button data-mt="chart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><span>Chart</span></button>
+    <button data-mt="trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M7 4 4 7M7 4l3 3M17 20V4m0 16-3-3m3 3 3-3"/></svg><span>Trade</span></button>
+    <button data-mt="explore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg><span>Explore</span></button>
+  </div>
+  <button class="mnav-search" id="m-search" aria-label="Search coins"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
 </nav>
 
 <script>
@@ -2612,7 +2681,7 @@ function flush(){
   const now = Date.now();
   if (structural || (dirty.has('port') && ['port', 'orders', 'pos'].includes(tab) && now - lastPortRender > 700)){ renderTab(); lastPortRender = now; }
   else if (dirty.has('alerts') || dirty.has('orders') || dirty.has('pos')) updateCounts();
-  if (dirty.has('port')) renderHeader();
+  if (dirty.has('port')){ renderHeader(); if ((document.body.dataset.mtab === 'home' && isMobile()) || document.querySelector('.modal .acc')) homeSoon(); }
   dirty.clear();
 }
 // Keep the portfolio fresh even without new messages
@@ -2627,10 +2696,12 @@ function setMTab(t){
   if (t === 'explore') setBTab('explore');
   else if (t === 'port' && tab === 'explore') setBTab('port');
   document.body.dataset.mtab = t;
-  document.querySelectorAll('#mnav button').forEach(b => b.classList.toggle('on', b.dataset.mt === t));
+  document.querySelectorAll('#mnav button[data-mt]').forEach(b => b.classList.toggle('on', b.dataset.mt === t));
+  if (t === 'home') renderHome();
   window.scrollTo(0, 0);
 }
-$('#mnav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMTab(b.dataset.mt); });
+$('#mnav').addEventListener('click', e => { const b = e.target.closest('button[data-mt]'); if (b) setMTab(b.dataset.mt); });
+$('#m-search').onclick = () => openSearch('');
 $('#mquick').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   side = b.dataset.q; renderForm(); recalcFromQty();
@@ -2659,6 +2730,8 @@ $('#qchips').addEventListener('click', e => {
 });
 
 /* ---------------- Explore: top movers ---------------- */
+// leaves out stablecoins and leveraged tokens (they are not real price moves)
+const realCoin = s => !/^(USDC|FDUSD|TUSD|BUSD|DAI|USDP|USD1|USDE|PYUSD|EUR|AEUR|XUSD|RLUSD)USDT$/.test(s) && !/(UP|DOWN|BULL|BEAR)USDT$/.test(s) && !/^[A-Z]{4,}BUSDT$/.test(s);
 let exploreTs = 0;
 async function renderExplore(body){
   if (!ALL || Date.now() - exploreTs > 60000){
@@ -2667,7 +2740,7 @@ async function renderExplore(body){
     catch { body.innerHTML = '<div class="empty">Could not load market data. <button class="mini" id="ex-retry">Try again</button></div>'; return; }
     if (tab !== 'explore') return;
   }
-  const liquid = ALL.filter(r => r.qv > 5e6 && !/^(USDC|FDUSD|TUSD|BUSD|DAI|USDP|USD1|USDE|PYUSD|EUR|AEUR|XUSD|RLUSD)USDT$/.test(r.s) && !/(UP|DOWN|BULL|BEAR)USDT$/.test(r.s));
+  const liquid = ALL.filter(r => r.qv > 5e6 && realCoin(r.s));
   const gain = [...liquid].sort((a, b) => b.chg - a.chg).slice(0, 8);
   const lose = [...liquid].sort((a, b) => a.chg - b.chg).slice(0, 8);
   const vol = liquid.slice(0, 8);
@@ -2686,12 +2759,67 @@ $('#tabbody').addEventListener('click', e => {
 /* Phone: drawing tools only when the pen is on */
 $('#pen-btn').onclick = () => { const on = document.body.classList.toggle('m-draw'); $('#pen-btn').classList.toggle('on', on); };
 
+
+/* ---------------- Account (Home) ---------------- */
+if (!S.profile) S.profile = {name: 'Trader', handle: 'caravel', emoji: ''};
+let homeDismiss = false, lastHome = 0, homeT = 0;
+function homeSoon(){ const now = Date.now(); if (now - lastHome > 1200){ renderHome(); } else if (!homeT) homeT = setTimeout(() => { homeT = 0; renderHome(); }, 1200); }
+function accountHTML(){
+  const eq = equity(), pnl = eq - START_CASH, pct = pnl / START_CASH * 100, pr = S.profile;
+  const upnl = S.positions.reduce((a, p) => a + posUpnl(p), 0);
+  const coins = Object.entries(S.holdings).map(([a, h]) => { const px = priceOf(a + 'USDT'), val = px != null ? h.qty * px : h.cost, d = val - h.cost; return {a, h, val, d}; }).sort((x, y) => y.val - x.val);
+  const mover = ALL ? ALL.filter(r => r.qv > 2e7 && realCoin(r.s)).sort((a, b) => Math.abs(b.chg) - Math.abs(a.chg))[0] : null;
+  const ini = (pr.emoji || pr.name.trim()[0] || 'C').toUpperCase();
+  const watch = S.watch.slice(0, 5).map(s => { const t = tickers[s]; return `<button class="acc-row" data-acc-go="${s}">${coinHTML(base(s))}<span class="acc-nm"><b>${esc(NAMES[base(s)] || base(s))}</b><small>${esc(base(s))}/USDT</small></span><span class="acc-v"><b class="num">${t ? fmtP(t.last) : '—'}</b>${t ? `<span class="chg num ${cls(t.chg)}">${fmtPct(t.chg)}</span>` : ''}</span></button>`; }).join('');
+  return `<div class="acc">
+    <button class="acc-profile" data-acc="profile" title="Edit your name"><span class="acc-av">${esc(ini)}</span><span><b>@${esc(pr.handle)}</b><small>${esc(pr.name)} · Paper trader</small></span></button>
+    <div class="acc-bal num">${fmtUSD(eq)}</div>
+    <div class="acc-chg"><span class="num ${cls(pnl)}">${fmtSigned(pnl)}</span><span class="acc-pill num ${pnl >= 0 ? 'up' : 'down'}">${fmtPct(pct)}</span><span class="muted">all time</span></div>
+    <button class="acc-card" data-acc="trade"><span class="acc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="3"/><circle cx="15.5" cy="12" r="1.6"/></svg></span><span class="acc-nm"><b>Cash</b><small class="acc-accent">Ready to trade · USDT</small></span><b class="num">${fmtUSD(freeCash())}</b></button>
+    <button class="acc-card" data-acc="pos"><span class="acc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18 10 12l4 4 6-8"/><path d="M15 8h5v5"/></svg></span><span class="acc-nm"><b>Leverage positions</b><small>${S.positions.length} open</small></span><b class="num ${S.positions.length ? cls(upnl) : ''}">${S.positions.length ? fmtSigned(upnl) : '—'}</b></button>
+    ${mover && !homeDismiss ? `<div class="acc-live"><button class="acc-x" data-acc="dismiss" aria-label="Hide">×</button><div class="acc-live-t"><small>LIVE NOW</small><p>${esc(mover.a)} is ${mover.chg >= 0 ? 'up' : 'down'} <span class="${cls(mover.chg)}">${fmtPct(mover.chg)}</span> today, the biggest move among big coins.</p><button class="acc-link" data-acc-go="${mover.s}">See the chart ›</button></div><div class="acc-live-img">${coinHTML(mover.a)}</div></div>` : ''}
+    <button class="acc-h" data-acc="port">Coins <span>›</span></button>
+    ${coins.length ? coins.map(c => `<button class="acc-row" data-acc-go="${c.a}USDT">${coinHTML(c.a)}<span class="acc-nm"><b>${esc(NAMES[c.a] || c.a)}</b><small class="num">${fmtQ(c.h.qty)} ${esc(c.a)}</small></span><span class="acc-v"><b class="num">${fmtUSD(c.val)}</b><small class="num ${cls(c.d)}">${fmtSigned(c.d)}</small></span></button>`).join('') : `<div class="acc-empty">No coins yet. Your first buy shows up here.</div>`}
+    <button class="acc-h" data-acc="markets">Watchlist <span>›</span></button>
+    ${watch}
+    <div class="acc-btns"><button class="acc-b2" data-acc="port">Activity</button><button class="acc-b1" data-acc="trade">Trade</button></div>
+  </div>`;
+}
+function renderHome(){
+  lastHome = Date.now();
+  if (!ALL && !renderHome.loading){ renderHome.loading = true; loadAllPairs().then(() => mark('port')).catch(() => {}).finally(() => { renderHome.loading = false; }); }
+  const m = document.querySelector('.modal .acc');
+  if (m){ m.outerHTML = accountHTML(); return; }
+  if (isMobile()) $('#home').innerHTML = accountHTML();
+}
+function onAccClick(e){
+  const g = e.target.closest('[data-acc-go]');
+  if (g){ closeModal(); selectSymbol(g.dataset.accGo); if (isMobile()) setMTab('chart'); return; }
+  const a = e.target.closest('[data-acc]'); if (!a) return;
+  const k = a.dataset.acc;
+  if (k === 'profile'){
+    const n = prompt('Your name', S.profile.name); if (n == null) return;
+    const h = prompt('Your @handle', S.profile.handle); if (h == null) return;
+    S.profile.name = n.trim().slice(0, 30) || 'Trader'; S.profile.handle = h.replace(/[^\w.]/g, '').slice(0, 20) || 'caravel'; save(); renderHome(); return;
+  }
+  if (k === 'dismiss'){ homeDismiss = true; renderHome(); return; }
+  closeModal();
+  if (k === 'trade'){ if (isMobile()) setMTab('trade'); else $('#f-qty').focus(); }
+  else if (k === 'pos' || k === 'port'){ setBTab(k === 'pos' ? 'pos' : 'port'); if (isMobile()) setMTab('port'); }
+  else if (k === 'markets'){ if (isMobile()) setMTab('markets'); }
+}
+$('#home').addEventListener('click', onAccClick);
+function openAccount(){ openModal(`<header><h2>Account</h2><button class="x-btn" data-close aria-label="Close">×</button></header><div class="mbody acc-modal">${accountHTML()}</div>`, bg => bg.addEventListener('click', onAccClick)); }
+$('#acct-chip').onclick = openAccount;
+$('#acct-chip').onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openAccount(); } };
+
 /* ---------------- Start ---------------- */
 if (!S.watch.includes(S.symbol)) S.watch.unshift(S.symbol);
 applyTheme();
 makePriceSeries();
 applyScale();
 renderToolbar(); renderDrawbar(); renderWatch(); renderForm(); renderTab();
+if (isMobile()) renderHome();
 loadTickers(marketSymbols());
 S.watch.forEach(loadSpark);
 syncMarketStream();
