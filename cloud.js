@@ -18,7 +18,7 @@
 
   if (!window.supabase || !window.localStorage) return;
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-    auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce'}
+    auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit'}  // implicit: the link works even if the email opens it in another browser
   });
 
   const nativeSet = Storage.prototype.setItem;
@@ -135,14 +135,12 @@
       <div class="pr-group"><button class="pr-row" data-cl-act="delete"><span class="pr-l down">Delete my cloud account</span></button></div>
       <p class="pr-foot">Data stored in the EU (Frankfurt). <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a></p>`;
     if (sent) return `
-      <p class="muted" style="padding:0 4px">We sent an email to <b>${e(sent)}</b>. Tap the link in it, or type the 6-digit code here.</p>
-      <div class="pr-group" style="padding:14px"><input id="cl-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456" style="width:100%;font-size:20px;letter-spacing:4px;background:transparent;border:0;color:inherit;outline:0"></div>
-      <div class="pr-group"><button class="pr-row" data-cl-act="verify"><span class="pr-l"><b>Sign in</b></span></button>
-      <button class="pr-row" data-cl-act="back"><span class="pr-l muted">Use another email</span></button></div>`;
+      <p class="muted" style="padding:0 4px">We sent an email to <b>${e(sent)}</b>. Open it on this device and tap <b>Sign in</b>. The link works once and expires soon. Check spam if it doesn’t arrive.</p>
+      <div class="pr-group"><button class="pr-row" data-cl-act="back"><span class="pr-l muted">Use another email</span></button></div>`;
     return `
-      <p class="muted" style="padding:0 4px">Sign in to save your account to the cloud and use it on your Mac and iPhone. No password: we email you a sign-in link and code.</p>
+      <p class="muted" style="padding:0 4px">Sign in to save your account to the cloud and use it on your Mac and iPhone. No password: we email you a sign-in link.</p>
       <div class="pr-group" style="padding:14px"><input id="cl-email" type="email" autocomplete="email" placeholder="you@example.com" style="width:100%;font-size:17px;background:transparent;border:0;color:inherit;outline:0"></div>
-      <div class="pr-group"><button class="pr-row" data-cl-act="send"><span class="pr-l"><b>Email me a sign-in code</b></span></button></div>
+      <div class="pr-group"><button class="pr-row" data-cl-act="send"><span class="pr-l"><b>Email me a sign-in link</b></span></button></div>
       <p class="pr-foot">We only store your email and your Caravel data, in the EU. <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a></p>`;
   }
   function paint(){
