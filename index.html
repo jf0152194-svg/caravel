@@ -1167,6 +1167,43 @@ html[data-theme="light"] .px-btns button.px-main{color:#fff}
 .av-ini{background:var(--acc)!important;color:#000}
 .qchips .qc.buy{background:var(--acc)!important;color:#000!important;box-shadow:none!important}
 .qchips .qc.sell{background:#1c1c1f!important;color:var(--r)!important;box-shadow:inset 0 0 0 1px rgba(255,107,107,.35)!important}
+
+/* Home hero (Meridian) */
+.hm-bar{display:none;align-items:center;gap:10px;margin:2px 0 4px}
+.hm-bar b{font:700 19px var(--font-d);letter-spacing:-.05em} .hm-bar>span{flex:1}
+.hm-logo{width:30px;height:30px;border-radius:8px;flex:none}
+.hm-ib{width:44px;height:44px;display:grid;place-items:center;color:var(--text)} .hm-ib svg{width:22px;height:22px}
+.hm-hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;margin-top:10px}
+.hm-hero small{color:var(--muted);font-size:13px}
+.hm-hero .acc-bal{font-size:46px!important;line-height:1.05}
+.hm-cents{color:var(--muted)}
+.hm-chg{font-size:13.5px}
+.hm-spark{position:relative;height:120px;margin:6px -16px 4px}
+.hm-spark svg{width:100%;height:100%;display:block}
+.hm-spark i{position:absolute;width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px rgba(239,196,88,.18)}
+.hm-league{display:flex!important;align-items:center;gap:12px;width:100%;padding:12px 16px;border-radius:20px!important;text-align:left;border:1px solid rgba(239,196,88,.28)!important;background:rgba(239,196,88,.06)!important}
+.hm-league>svg{width:24px;height:24px;color:var(--acc);flex:none}
+.hm-league>span{flex:1;display:flex;flex-direction:column} .hm-league small{font-size:12px;color:var(--muted)} .hm-league b{font-size:16px;font-weight:600}
+.hm-league em{font-style:normal;font-size:12.5px;color:var(--acct);font-weight:600}
+@media (max-width:760px){ .hm-bar{display:flex} }
+/* League */
+.lg-podium{display:flex;justify-content:center;align-items:flex-end;gap:14px;padding:18px 14px 0}
+.lg-p{display:flex;flex-direction:column;align-items:center;gap:5px;width:92px;text-align:center}
+.lg-p b{font-size:12.5px;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .lg-p>span.num{font-size:12px}
+.lg-step{width:100%;border-radius:14px 14px 0 0;background:var(--panel2);display:grid;place-items:center;font-weight:600;color:var(--muted)}
+.p1 .lg-step{height:84px;background:var(--acc);color:#000;font-size:17px} .p2 .lg-step{height:58px} .p3 .lg-step{height:42px}
+.lg-av{width:36px;height:36px;border-radius:50%;flex:none;overflow:hidden;display:grid;place-items:center;background:var(--c,var(--acc));color:#000;font-weight:700;font-size:13px}
+.lg-av.big{width:56px;height:56px;font-size:19px} .lg-av .av-img,.lg-av .av-ini{width:100%;height:100%}
+.lg-list{display:flex;flex-direction:column;padding:10px 14px 0}
+.lg-row{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.lg-row.lg-me{border:1px solid rgba(239,196,88,.3);border-radius:16px;background:rgba(239,196,88,.06);padding:10px 12px;margin:6px 0}
+.lg-rk{width:24px;color:var(--muted);font-size:13px} .lg-rk.gold{color:var(--acct);font-weight:700}
+.lg-nm{flex:1;min-width:0;display:flex;flex-direction:column} .lg-nm b{font-size:14.5px} .lg-nm small{font-size:11.5px}
+.lg-r{font-size:14px;font-weight:600}
+.lg-del{width:32px;height:32px;border-radius:50%;color:var(--muted);font-size:18px;flex:none}
+/* Line / Candles toggle: phone only (desktop keeps the full chart-type menu) */
+.ct-toggle{display:none!important}
+@media (max-width:760px){ .ct-toggle{display:flex!important;flex:none} }
 </style>
 </head>
 <body data-mtab="home">
@@ -1220,6 +1257,7 @@ html[data-theme="light"] .px-btns button.px-main{color:#fff}
         <button class="tb-btn symbtn" id="sym-btn" title="Symbol search (Ctrl+K, or just start typing)"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg><span id="tb-sym">BTCUSDT</span></button>
         <button class="tb-btn icon m-only" id="pen-btn" title="Drawing tools" aria-label="Show drawing tools"><svg class="i" viewBox="0 0 24 24"><path d="M4 20l4-1 10-10-3-3L5 16z"/><path d="M13 7l3 3"/></svg></button>
         <div class="sep"></div>
+        <div class="seg ct-toggle" id="ct-toggle" role="group" aria-label="Chart style"><button data-ct="line">Line</button><button data-ct="candles">Candles</button></div>
         <div class="seg" id="intervals"></div>
         <div class="sep"></div>
         <select id="ctype" title="Chart type" aria-label="Chart type">
@@ -1452,7 +1490,7 @@ const defaultState = () => ({
     {id: 's-ema50', type: 'ema', p: {len: 50}, color: '#5dade2', on: true},
     {id: 's-vol', type: 'vol', p: {}, color: '#9aa4b2', on: true}],
   osc: {id: 'osc', type: 'rsi', p: {len: 14}, color: '#a78bfa', on: true},
-  ctype: 'candles', scale: 'normal', theme: 'dark', magnet: false, lockAll: false, hideDrawings: false,
+  ctype: 'line', scale: 'normal', theme: 'dark', magnet: false, lockAll: false, hideDrawings: false,
   positions: [], mode: 'spot', lev: 2, eqHist: [], pnlRange: '1D',
   smart: [], daily: null, streak: {n: 0, last: '', best: 0}, badges: [], league: [], calm: false
 });
@@ -1717,7 +1755,7 @@ function makePriceSeries(){
   const t = S.ctype;
   if (t === 'hollow') ps = chart.addCandlestickSeries({upColor: 'rgba(0,0,0,0)', downColor: R, borderVisible: true, borderUpColor: G, borderDownColor: R, wickUpColor: G, wickDownColor: R});
   else if (t === 'bars') ps = chart.addBarSeries({upColor: G, downColor: R, thinBars: false});
-  else if (t === 'line') ps = chart.addLineSeries({color: ACC, lineWidth: 2});
+  else if (t === 'line') ps = chart.addLineSeries({color: document.documentElement.dataset.theme === 'light' ? '#12161d' : '#f5f5f7', lineWidth: 2, lastPriceAnimation: 1});
   else if (t === 'area') ps = chart.addAreaSeries({lineColor: ACC, topColor: 'rgba(239,196,88,.28)', bottomColor: 'rgba(239,196,88,0)', lineWidth: 2});
   else if (t === 'baseline') ps = chart.addBaselineSeries({topLineColor: G, topFillColor1: 'rgba(61,214,140,.28)', topFillColor2: 'rgba(61,214,140,.04)', bottomLineColor: R, bottomFillColor1: 'rgba(255,107,107,.04)', bottomFillColor2: 'rgba(255,107,107,.28)', lineWidth: 2});
   else ps = chart.addCandlestickSeries({upColor: G, downColor: R, borderVisible: false, wickUpColor: G, wickDownColor: R});
@@ -3034,7 +3072,11 @@ function renderToolbar(){
   document.querySelectorAll('[data-scale]').forEach(b => b.classList.toggle('on', b.dataset.scale === S.scale));
 }
 $('#intervals').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.iv === S.interval) return; S.interval = b.dataset.iv; save(); renderToolbar(); loadSymbol(); });
-$('#ctype').onchange = e => { S.ctype = e.target.value; save(); makePriceSeries(); if (candles.length){ renderChart(); refreshLines(); } };
+function setCType(v){ S.ctype = v; $('#ctype').value = v; save(); paintCT(); makePriceSeries(); if (candles.length){ renderChart(); refreshLines(); } }
+function paintCT(){ document.querySelectorAll('#ct-toggle button').forEach(b => b.classList.toggle('on', b.dataset.ct === (isOHLC() ? 'candles' : 'line'))); }
+$('#ctype').onchange = e => setCType(e.target.value);
+$('#ct-toggle').onclick = e => { const b = e.target.closest('[data-ct]'); if (b) setCType(b.dataset.ct); };
+paintCT();
 function applyScale(){
   chart.priceScale('right').applyOptions({mode: S.scale === 'log' ? LC.PriceScaleMode.Logarithmic : S.scale === 'pct' ? LC.PriceScaleMode.Percentage : LC.PriceScaleMode.Normal, autoScale: true});
   renderToolbar(); drawSoon();
@@ -3544,11 +3586,12 @@ function addLeagueCode(code){
   } catch { toast('That code doesn’t look right. Ask your friend to copy it again.', 'err'); }
 }
 function renderLeague(body){
-  const me = {...myStats(), me: true}, rows = [...S.league, me].map(x => ({...x, s: lgScore(x)})).sort((a, b) => b.s - a.s);
-  body.innerHTML = `<div class="lg-head"><div><b>🏆 Paper league</b><small class="muted">Everyone starts with the same $10,000. Ranked by return minus half of your worst drop, so steady beats lucky.</small></div></div>
-    <table><thead><tr><th>#</th><th>Trader</th><th class="r">Return</th><th class="r">Worst drop</th><th class="r">Trades</th><th class="r">Score</th><th></th></tr></thead><tbody>
-    ${rows.map((x, i) => `<tr class="${x.me ? 'lg-me' : ''}"><td class="num">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</td><td><b>@${esc(x.h)}</b>${x.me ? ' <span class="muted">(you)</span>' : `<div class="muted" style="font-size:10.5px">updated ${fmtTime(x.t)}</div>`}</td><td class="r num ${cls(x.r)}">${fmtPct(x.r)}</td><td class="r num">${x.d.toFixed(1)}%</td><td class="r num">${x.n}</td><td class="r num"><b>${x.s.toFixed(1)}</b></td><td class="r">${x.me ? '' : `<button class="mini danger" data-lgdel="${esc(x.h)}">Remove</button>`}</td></tr>`).join('')}
-    </tbody></table>
+  const rows = leagueRows(), ini = h => esc((h[0] || '?').toUpperCase());
+  const av = (x, big) => x.me ? `<span class="lg-av${big ? ' big' : ''}">${avatarHTML()}</span>` : `<span class="lg-av${big ? ' big' : ''}" style="--c:${['#9db7f5', '#f2a7b8', '#a8e0c5', '#c9b6f5', '#f5c99d'][[...x.h].reduce((a, c) => a + c.charCodeAt(0), 0) % 5]}">${ini(x.h)}</span>`;
+  const podium = rows.length > 1 ? `<div class="lg-podium">${[1, 0, 2].filter(i => rows[i]).map(i => `<div class="lg-p p${i + 1}">${av(rows[i], i === 0)}<b>@${esc(rows[i].h)}</b><span class="num ${cls(rows[i].r)}">${fmtPct(rows[i].r)}</span><div class="lg-step num">${i + 1}</div></div>`).join('')}</div>` : '';
+  body.innerHTML = `<div class="lg-head"><div><b>Paper league</b><small class="muted">Everyone starts with the same $10,000. Ranked by return minus half of your worst drop, so steady beats lucky.</small></div></div>
+    ${podium}
+    <div class="lg-list">${rows.map((x, i) => `<div class="lg-row${x.me ? ' lg-me' : ''}"><span class="lg-rk num${i === 0 ? ' gold' : ''}">${i + 1}</span>${av(x)}<span class="lg-nm"><b>${x.me ? 'You' : '@' + esc(x.h)}</b><small class="muted num">${x.n} trades · drop ${x.d.toFixed(1)}%</small></span><span class="lg-r num ${cls(x.r)}">${fmtPct(x.r)}</span>${x.me ? '<span class="lg-del"></span>' : `<button class="lg-del" data-lgdel="${esc(x.h)}" aria-label="Remove @${esc(x.h)}">×</button>`}</div>`).join('')}</div>
     <div class="lg-share"><div><b>Invite friends</b><small class="muted">Send them your code. They paste it in their Caravel, and you paste theirs here. Send a fresh code to update your score.</small></div>
       <div class="smart-row"><button class="btn gold" id="lg-copy">Copy my code</button><input id="lg-in" autocomplete="off" placeholder="Paste a friend’s code (CRV-…)"><button class="btn" id="lg-add">Add</button></div></div>`;
 }
@@ -3568,6 +3611,23 @@ function onLeagueClick(e){
 if (!S.profile) S.profile = {name: 'Trader', handle: 'caravel', emoji: ''};
 let homeDismiss = false, lastHome = 0, homeT = 0;
 function homeSoon(){ const now = Date.now(); if (now - lastHome > 1200){ renderHome(); } else if (!homeT) homeT = setTimeout(() => { homeT = 0; renderHome(); }, 1200); }
+function balHTML(v){ const t = fmtUSD(v), i = t.lastIndexOf('.'); return i > 0 ? `${esc(t.slice(0, i))}<span class="hm-cents">${esc(t.slice(i))}</span>` : esc(t); }
+// Equity curve for Home: last ~200 saved points plus now, drawn as a calm gold area
+function eqSparkHTML(pnl){
+  const pts = [...S.eqHist.slice(-200), [Date.now(), equity()]].map(x => x[1]);
+  if (pts.length < 2) pts.unshift(START_CASH);
+  const lo = Math.min(...pts), hi = Math.max(...pts), span = hi - lo || 1, W = 320, H = 110;
+  const xy = pts.map((v, i) => [i / (pts.length - 1) * W, hi === lo ? H / 2 : (hi - v) / span * (H - 12) + 6]);
+  const d = 'M' + xy.map(([x, y]) => x.toFixed(1) + ' ' + y.toFixed(1)).join(' L'), [lx, ly] = xy[xy.length - 1];
+  return `<div class="hm-spark"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Portfolio value over time"><defs><linearGradient id="hmg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".22"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs><path d="${d} L${W} ${H} L0 ${H} Z" fill="url(#hmg)"/><path d="${d}" fill="none" stroke="var(--acc)" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg><i style="left:calc(${(lx / W * 100).toFixed(2)}% - 14px);top:calc(${(ly / H * 100).toFixed(2)}% - 4px)"></i></div>`;
+}
+function leagueRows(){ return [...S.league, {...myStats(), me: true}].map(x => ({...x, s: lgScore(x)})).sort((a, b) => b.s - a.s); }
+function leaguePillHTML(){
+  const ic = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>';
+  if (!S.league.length) return `<button class="hm-league" data-acc="league">${ic}<span><small>Paper league</small><b>Invite friends and compete</b></span><em>Start →</em></button>`;
+  const rows = leagueRows(), rank = rows.findIndex(x => x.me) + 1, top = Math.max(1, Math.ceil(rank / rows.length * 100));
+  return `<button class="hm-league" data-acc="league">${ic}<span><small>Paper league</small><b class="num">#${rank} <span class="muted">of ${rows.length}</span></b></span><em class="num">${top <= 50 ? `Top ${top}%` : 'See league'} →</em></button>`;
+}
 function accountHTML(){
   const eq = equity(), pnl = eq - START_CASH, pct = pnl / START_CASH * 100, pr = S.profile;
   const upnl = S.positions.reduce((a, p) => a + posUpnl(p), 0);
@@ -3576,9 +3636,11 @@ function accountHTML(){
   const ini = (pr.emoji || pr.name.trim()[0] || 'C').toUpperCase();
   const watch = S.watch.slice(0, 5).map(s => { const t = tickers[s]; return `<button class="acc-row" data-acc-go="${s}">${coinHTML(base(s))}<span class="acc-nm"><b>${esc(NAMES[base(s)] || base(s))}</b><small>${esc(base(s))}/USDT</small></span><span class="acc-v"><b class="num">${t ? fmtP(t.last) : '—'}</b>${t ? `<span class="chg num ${cls(t.chg)}">${fmtPct(t.chg)}</span>` : ''}</span></button>`; }).join('');
   return `<div class="acc">
-    <button class="acc-profile" data-acc="profile" title="Edit your name"><span class="acc-av">${avatarHTML()}</span><span><b>@${esc(pr.handle)}</b><small>${esc(pr.name)} · Paper trader</small></span></button>
-    <div class="acc-bal num">${fmtUSD(eq)}</div>
-    <div class="acc-chg"><span class="num ${cls(pnl)}">${fmtSigned(pnl)}</span><span class="acc-pill num ${pnl >= 0 ? 'up' : 'down'}">${fmtPct(pct)}</span><span class="muted">all time</span></div>
+    <div class="hm-bar"><svg class="hm-logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#efc458"/><g fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M30 11V43H14z"/><path d="M35 16c11 7 11 20 0 27z"/><path d="M11 50h42"/></g></svg><b>caravel</b><span></span><button class="hm-ib" data-acc="alerts" aria-label="Alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg></button></div>
+    <div class="hm-hero"><small>Paper portfolio</small><div class="acc-bal num">${balHTML(eq)}</div>
+      <div class="hm-chg num ${cls(pnl)}">${pnl >= 0 ? '+ ' : '− '}${fmtUSD(Math.abs(pnl))} · ${fmtPct(pct)} <span class="muted">all time</span></div></div>
+    ${eqSparkHTML(pnl)}
+    ${leaguePillHTML()}
     <button class="acc-card" data-acc="trade"><span class="acc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="3"/><circle cx="15.5" cy="12" r="1.6"/></svg></span><span class="acc-nm"><b>Cash</b><small class="acc-accent">Ready to trade · USDT</small></span><b class="num">${fmtUSD(freeCash())}</b></button>
     ${levOn() || S.positions.length ? `<button class="acc-card" data-acc="pos"><span class="acc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18 10 12l4 4 6-8"/><path d="M15 8h5v5"/></svg></span><span class="acc-nm"><b>Leverage positions</b><small>${S.positions.length} open</small></span><b class="num ${S.positions.length ? cls(upnl) : ''}">${S.positions.length ? fmtSigned(upnl) : '—'}</b></button>` : ''}
     <div class="acc-quick"><button data-acc="port"><span>🧾</span>Activity</button><button data-acc="journal"><span>📓</span>Journal</button><button data-acc="alerts"><span>🔔</span>Alerts</button></div>
