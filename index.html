@@ -3627,6 +3627,7 @@ function openSettings(){
   const row = (k, icon, label, right = '<span class="chev">›</span>') => `<button class="pr-row" data-pr-act="${k}"><span class="pr-ic">${ic(icon)}</span><span class="pr-l">${label}</span>${right}</button>`;
   const sw = on => `<span class="pr-sw${on ? ' on' : ''}"><i></i></span>`;
   openModal(`<header><h2>Settings</h2><button class="x-btn" data-close aria-label="Close">×</button></header><div class="mbody pr-modal"><div class="pr" id="pr-set">
+    <div class="pr-group">${row('cloud', 'link', 'Account &amp; sync', `<span class="muted" style="margin-left:auto;margin-right:8px;font-size:14px">${window.CaravelCloud && CaravelCloud.signedIn() ? 'On' : 'Off'}</span><span class="chev">›</span>`)}</div>
     <div class="pr-group">${row('journal', 'journal', 'Journal')}${row('league', 'league', 'League')}${row('alerts', 'bell', 'Alerts')}${row('replay', 'replay', 'Practise in Replay')}</div>
     <div class="pr-group">${row('calm', 'leaf', 'Calm mode', sw(S.calm))}${row('theme', 'moon', 'Dark mode', sw(S.theme !== 'light'))}${row('help', 'key', 'Keyboard shortcuts')}</div>
     <div class="pr-group">${row('reset', 'reset', '<span class="down">Reset paper account</span>', '')}</div>
@@ -3651,6 +3652,7 @@ function onProfileClick(e){
   if (k === 'theme'){ $('#theme').click(); a.querySelector('.pr-sw').classList.toggle('on', S.theme !== 'light'); return; }
   if (k === 'reset'){ closeModal(); $('#reset').click(); return; }
   if (k === 'help'){ closeModal(); return openHelp(); }
+  if (k === 'cloud') return window.CaravelCloud ? CaravelCloud.open() : toast('Cloud sync is not available right now.', 'warn');
   closeModal();
   if (k === 'league' || k === 'journal' || k === 'alerts'){ setBTab(k); if (isMobile()) setMTab('port'); return; }
   if (k === 'replay'){ if (isMobile()) setMTab('chart'); setTimeout(startReplay, 80); }
@@ -3693,5 +3695,7 @@ syncMarketStream();
 loadSymbol();
 tick();
 </script>
+<script src="vendor/supabase-2.120.1.js"></script>
+<script src="cloud.js"></script>
 </body>
 </html>
