@@ -385,3 +385,6 @@ body.tab-profile .topbar{background:none}
   .drawer{left:calc(50% - var(--col) / 2)}
   .edge{left:calc(50% - var(--col) / 2)}
 }
+/* drawer: fully hidden when closed (on a computer it sits beside the centred column) */
+.drawer{visibility:hidden;transition:transform .45s var(--spring),visibility 0s .45s}
+body.drawer-open .drawer,.drawer.drag{visibility:visible;transition:transform .45s var(--spring),visibility 0s}
