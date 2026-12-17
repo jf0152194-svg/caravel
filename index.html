@@ -3175,7 +3175,7 @@ function todays(){
 }
 function streakNow(){ const st = S.streak, y = dayKey(new Date(Date.now() - 86400000)); return st.last === dayKey() || st.last === y ? st.n : 0; }
 function bump(k, by = 1){
-  const d = todays(); d.c[k] = (d.c[k] || 0) + by;
+  const d = todays(); d.c[k] = (d.c[k] || 0) + by; save(); return; // streaks and challenges removed
   for (const id of d.ids){
     const ch = CHALLENGES.find(c => c.id === id);
     if (ch.id !== k || d.done.includes(id) || d.c[k] < ch.n) continue;
@@ -3424,7 +3424,6 @@ function accountHTML(){
     <div class="acc-chg"><span class="num ${cls(pnl)}">${fmtSigned(pnl)}</span><span class="acc-pill num ${pnl >= 0 ? 'up' : 'down'}">${fmtPct(pct)}</span><span class="muted">all time</span></div>
     <button class="acc-card" data-acc="trade"><span class="acc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="3"/><circle cx="15.5" cy="12" r="1.6"/></svg></span><span class="acc-nm"><b>Cash</b><small class="acc-accent">Ready to trade · USDT</small></span><b class="num">${fmtUSD(freeCash())}</b></button>
     <button class="acc-card" data-acc="pos"><span class="acc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18 10 12l4 4 6-8"/><path d="M15 8h5v5"/></svg></span><span class="acc-nm"><b>Leverage positions</b><small>${S.positions.length} open</small></span><b class="num ${S.positions.length ? cls(upnl) : ''}">${S.positions.length ? fmtSigned(upnl) : '—'}</b></button>
-    ${challengesHTML()}
     <div class="acc-quick"><button data-acc="journal"><span>📓</span>Journal</button><button data-acc="league"><span>🏆</span>League</button><button data-acc="replay"><span>⏪</span>Replay</button><button data-acc="alerts"><span>🔔</span>Alerts</button></div>
     ${mover && !homeDismiss ? `<div class="acc-live"><button class="acc-x" data-acc="dismiss" aria-label="Hide">×</button><div class="acc-live-t"><small>LIVE NOW</small><p>${esc(mover.a)} is ${mover.chg >= 0 ? 'up' : 'down'} <span class="${cls(mover.chg)}">${fmtPct(mover.chg)}</span> today, the biggest move among big coins.</p><button class="acc-link" data-acc-go="${mover.s}">See the chart ›</button></div><div class="acc-live-img">${coinHTML(mover.a)}</div></div>` : ''}
     <button class="acc-h" data-acc="port">Coins <span>›</span></button>
@@ -3537,9 +3536,6 @@ function achievements(){
     ['🛡️', 'Safety first', 'Open a trade with a stop loss', S.history.some(h => h.type === 'perp' && h.act === 'sl') || (S.daily && (S.daily.c.sl || 0) > 0)],
     ['📓', 'Self-aware', 'Journal 5 trades', noted >= 5],
     ['🏆', 'League player', 'Add a friend to your league', S.league.length > 0],
-    ['🥉', 'On a roll', '3-day streak', S.badges.includes(3)],
-    ['🥈', 'Committed', '7-day streak', S.badges.includes(7)],
-    ['🥇', 'Unstoppable', '30-day streak', S.badges.includes(30)],
     ['📈', 'In the green', 'Account up 5%', equity() >= START_CASH * 1.05]];
 }
 let prTab = 'trades';
@@ -3566,7 +3562,7 @@ function profileHTML(){
       <div class="px-handle">@${esc(pr.handle)}</div>
       <p class="px-bio${pr.bio ? '' : ' muted'}">${pr.bio ? esc(pr.bio) : 'No bio yet'}</p>
       <div class="px-meta">${pr.loc ? `<span>${ic('pin')}${esc(pr.loc)}</span>` : ''}${link ? `<a href="${esc(/^https?:/.test(pr.link) ? pr.link : 'https://' + pr.link)}" target="_blank" rel="noopener noreferrer">${ic('link')}${esc(link)}</a>` : ''}<span>${ic('cal')}Joined ${joined}</span></div>
-      <div class="px-stats"><span><b class="num">${closed.length}</b> Trades</span><span><b class="num">${closed.length ? Math.round(wins / closed.length * 100) + '%' : '—'}</b> Win rate</span><span><b class="num">${streakNow()}</b> 🔥 Streak</span><span><b class="num">#${rank}</b> League</span></div>
+      <div class="px-stats"><span><b class="num">${closed.length}</b> Trades</span><span><b class="num">${closed.length ? Math.round(wins / closed.length * 100) + '%' : '—'}</b> Win rate</span><span><b class="num">#${rank}</b> League</span></div>
       ${pr.coins.length ? `<div class="px-coins">${pr.coins.map(a => `<button data-pr-coin="${esc(a)}">${coinHTML(a)}<span>${esc(a)}</span></button>`).join('')}</div>` : ''}
       <div class="px-btns"><button data-pr-act="share">Share Profile</button><button data-pr-act="edit">Edit Profile</button></div>
     </div>
@@ -3637,7 +3633,7 @@ function openSettings(){
 }
 async function shareProfile(){
   const pr = S.profile, closed = S.history.filter(h => h.pnl != null), wins = closed.filter(h => h.pnl > 0).length;
-  const txt = `${pr.name} (@${pr.handle}) on Caravel ⛵\n${pr.bio ? pr.bio + '\n' : ''}${closed.length} trades · ${closed.length ? Math.round(wins / closed.length * 100) : 0}% win rate · ${streakNow()}🔥 streak\nJoin my league with this code: ${lgCode()}\n${location.origin}`;
+  const txt = `${pr.name} (@${pr.handle}) on Caravel ⛵\n${pr.bio ? pr.bio + '\n' : ''}${closed.length} trades · ${closed.length ? Math.round(wins / closed.length * 100) : 0}% win rate\nJoin my league with this code: ${lgCode()}\n${location.origin}`;
   if (navigator.share && isMobile()){ try { await navigator.share({title: 'My Caravel profile', text: txt}); } catch {} return; }
   try { await navigator.clipboard.writeText(txt); toast('Profile copied. Paste it anywhere to share.', 'ok'); } catch { prompt('Copy your profile:', txt); }
 }
