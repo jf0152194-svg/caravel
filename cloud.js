@@ -138,7 +138,7 @@
       <p class="muted" style="padding:0 4px">We sent an email to <b>${e(sent)}</b>. Open it on this device and tap <b>Sign in</b>. The link works once and expires soon. Check spam if it doesn’t arrive.</p>
       <div class="pr-group"><button class="pr-row" data-cl-act="back"><span class="pr-l muted">Use another email</span></button></div>`;
     return `
-      <p class="muted" style="padding:0 4px">Sign in to save your account to the cloud and use it on your Mac and iPhone. No password: we email you a sign-in link.</p>
+      <p class="muted" style="padding:0 4px">Sign in to save your account to the cloud and use it on any device. No password: we email you a sign-in link.</p>
       <div class="pr-group" style="padding:14px"><input id="cl-email" type="email" autocomplete="email" placeholder="you@example.com" style="width:100%;font-size:17px;background:transparent;border:0;color:inherit;outline:0"></div>
       <div class="pr-group"><button class="pr-row" data-cl-act="send"><span class="pr-l"><b>Email me a sign-in link</b></span></button></div>
       <p class="pr-foot">We only store your email and your Caravel data, in the EU. <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a></p>`;

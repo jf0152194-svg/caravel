@@ -1032,6 +1032,96 @@ html[data-theme="light"] .px-save{color:#fff}
 .px-av,.pe-av>button:first-child{position:relative;z-index:2}
 .av-ini{background:linear-gradient(135deg,var(--acc2,#f2c77a),var(--acct,#c98a2e))!important}
 .calmpos[hidden],.float-bar[hidden]{display:none!important}
+
+/* =================== Usability pass (Dec 2026) =================== */
+#modes[hidden],.risk[hidden]{display:none!important}
+.msec-head{display:none}
+.pr-l small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;font-weight:400}
+.pr-foot a{color:var(--acct)}
+/* Modals: solid enough that the page behind never reads through */
+.modal{background:#15171c!important}
+html[data-theme="light"] .modal{background:#f7f8fa!important}
+/* Desktop: chips sit under the legend's first line instead of over it; chart gets more height */
+@media (min-width:761px){
+  .qchips{top:38px;right:92px}
+  .bottom{height:260px}
+}
+@media (min-width:761px) and (max-width:1500px){ .sym-info .stat:has(#h-vol){display:none} }
+/* First-buy and save-progress cards on Home */
+.acc-empty .acc-first{display:block;margin-top:12px}
+.acc-first{width:100%;padding:13px 16px;border-radius:16px;font-size:15px;font-weight:700;color:#1a1204;background:linear-gradient(180deg,#f0c477,#e0a84f);box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.acc-first:active{transform:scale(.98)}
+.acc-nag{position:relative;display:flex;flex-direction:column;gap:6px;padding:18px;border-radius:24px;background:var(--glass-soft);border:1px solid var(--line)}
+.acc-nag b{font-size:16px} .acc-nag small{color:var(--muted);font-size:13px;margin-bottom:6px;padding-right:24px}
+.acc-quick{grid-template-columns:repeat(3,1fr)!important}
+.submit.pulse{animation:pulse 1.2s ease-in-out 2}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(38,181,160,.25)}}
+/* Replay controls never squash into each other */
+.rpbar button{flex:none}
+/* First run */
+.ob-bg{align-items:center!important}
+.modal:has(.ob){width:min(420px,100%);max-height:none}
+.ob{padding:26px 22px 22px;display:flex;flex-direction:column;gap:12px}
+.ob h2{font-size:24px;line-height:1.2;font-weight:700;letter-spacing:-.02em}
+.ob p{font-size:15px}
+.ob-dots{display:flex;gap:6px;justify-content:center;margin-bottom:4px}
+.ob-dots i{width:6px;height:6px;border-radius:9px;background:var(--line2)} .ob-dots i.on{width:18px;background:var(--acct)}
+.ob-logo{font-size:44px;text-align:center}
+.ob-list{list-style:none;display:grid;gap:10px;margin:4px 0}
+.ob-list li{display:flex;flex-direction:column;padding:12px 14px;border-radius:16px;background:var(--glass-soft);border:1px solid var(--line)}
+.ob-list b{font-size:15px} .ob-list span{color:var(--muted);font-size:13px}
+.ob-go{margin-top:6px;padding:15px;border-radius:16px;font-size:16px;font-weight:700;color:#1a1204;background:linear-gradient(180deg,#f0c477,#e0a84f)}
+.ob-skip{padding:8px;color:var(--muted);font-size:14px}
+.ob-f{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:16px;background:var(--glass-soft);border:1px solid var(--line)}
+.ob-f span{font-size:12px;color:var(--muted)} .ob-f input{font-size:17px;background:transparent;border:0;color:inherit;outline:0;width:100%}
+.ob-lv{display:grid;gap:10px;margin-top:4px}
+.ob-lv button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:15px 16px;border-radius:18px;text-align:left;background:var(--glass-soft);border:1px solid var(--line)}
+.ob-lv button:hover,.ob-lv button:active{border-color:var(--acct)}
+.ob-lv b{font-size:16px} .ob-lv span{font-size:13px;color:var(--muted)}
+
+@media (max-width:760px){
+  /* M1: content always clears the floating tab bar (and the mini ticker where it shows) */
+  .app{padding-bottom:calc(112px + env(safe-area-inset-bottom));grid-template-columns:minmax(0,1fr)}
+  .top,.sym-info,.side,.book,.trade{min-width:0}
+  body:is([data-mtab="home"],[data-mtab="profile"],[data-mtab="markets"],[data-mtab="explore"]) .app{padding-bottom:calc(176px + env(safe-area-inset-bottom))}
+  body[data-mtab="chart"] .app{padding-bottom:8px}
+  /* Compact header (pair + price) on Trade too; no desktop icons anywhere on the phone */
+  body[data-mtab="trade"] .top{flex-wrap:nowrap;padding:10px 12px;gap:10px}
+  body[data-mtab="trade"] .top .brand .tag, body[data-mtab="trade"] .top .stat, body[data-mtab="trade"] .acct-chip, body[data-mtab="trade"] .live{display:none}
+  body[data-mtab="trade"] .brand{font-size:0;gap:0}
+  body[data-mtab="trade"] .sym-info{order:0;flex:1;flex-basis:auto;flex-wrap:nowrap;gap:10px}
+  body[data-mtab="trade"] .h-price{font-size:19px}
+  body[data-mtab="trade"] .acct{width:auto}
+  body[data-mtab="trade"] .sym-info .sub{display:none}
+  body[data-mtab="trade"] .pairbox{min-width:0}
+  body[data-mtab="trade"] .theme-sw{width:64px;height:34px;padding:0 9px}
+  .icon-group{display:none!important}
+  /* M2: order form first, order book after it */
+  body[data-mtab="trade"] .side{display:flex;flex-direction:column;gap:8px}
+  body[data-mtab="trade"] .trade{order:-1}
+  body[data-mtab="trade"] .book{height:330px}
+  /* S1: sections opened from Home have a title and a back button */
+  body[data-mtab="port"] .top{display:none}
+  body[data-mtab="port"] .msec-head{display:flex;align-items:center;gap:8px;padding:12px 12px 2px}
+  .msec-head button{width:40px;height:40px;border-radius:999px;display:grid;place-items:center;background:var(--glass-soft);border:1px solid var(--line)}
+  .msec-head svg{width:20px;height:20px}
+  .msec-head b{font-size:22px;font-weight:700;letter-spacing:-.01em}
+  body[data-msec="journal"] #btabs, body[data-msec="league"] #btabs, body[data-msec="alerts"] #btabs{display:none}
+  body[data-msec="activity"] #btabs :is([data-tab="alerts"],[data-tab="explore"],[data-tab="journal"],[data-tab="league"]){display:none}
+  /* S5: Explore doesn't show the portfolio tabs */
+  body[data-mtab="explore"] #btabs{display:none}
+  /* S4: chart legend readable on a phone, fewer intervals */
+  .legend{gap:3px}
+  .legend .l1 .kv:nth-of-type(-n+4){display:none}
+  .legend .l1, .legend .st{background:rgba(11,14,19,.62);border-radius:8px;padding:1px 6px;width:max-content;max-width:100%}
+  html[data-theme="light"] .legend .l1, html[data-theme="light"] .legend .st{background:rgba(255,255,255,.75)}
+  #intervals button:is([data-iv="1m"],[data-iv="3m"],[data-iv="5m"],[data-iv="30m"],[data-iv="2h"],[data-iv="1M"]):not(.on){display:none}
+  .rpbar{gap:4px;padding:5px 6px} .rpbar button{padding:0 10px;min-width:34px} .rpbar [data-rp="back"]{display:none}
+  /* S8: messages appear at the top, out of the way of the tab bar */
+  #toasts{left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));bottom:auto;align-items:stretch;pointer-events:none}
+  .toast{max-width:none;min-width:0;pointer-events:auto}
+  .modal-bg{padding:6vh 12px}
+}
 </style>
 </head>
 <body data-mtab="home">
@@ -1142,6 +1232,7 @@ html[data-theme="light"] .px-save{color:#fff}
     </section>
 
     <section class="panel bottom">
+      <div class="msec-head" id="msec-head"><button id="msec-back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button><b id="msec-title">Activity</b></div>
       <div class="tabs" id="btabs">
         <button data-tab="port" class="on">Portfolio</button>
         <button data-tab="pos">Positions<span class="cnt" id="c-pos">0</span></button>
@@ -1181,7 +1272,7 @@ html[data-theme="light"] .px-save{color:#fff}
       </div>
       <div class="seg modes" id="modes">
         <button data-m="spot" class="on">Spot</button>
-        <button data-m="perp">Leverage<span class="lev-badge" id="lev-badge">10x</span></button>
+        <button data-m="perp">Leverage<span class="lev-badge" id="lev-badge">2x</span></button>
       </div>
       <div class="seg full" id="otypes">
         <button data-t="market" class="on">Market</button>
@@ -1190,8 +1281,8 @@ html[data-theme="light"] .px-save{color:#fff}
       </div>
       <div class="lev-box perp-only">
         <div class="lev-head"><span>Leverage · up to 40x</span><b class="num" id="lev-val">10x</b></div>
-        <input type="range" id="lev" min="1" max="40" step="1" value="10" aria-label="Leverage">
-        <div class="lev-presets" id="lev-presets"><button data-l="1">1x</button><button data-l="5">5x</button><button data-l="10">10x</button><button data-l="20">20x</button><button data-l="40">40x</button></div>
+        <input type="range" id="lev" min="1" max="40" step="1" value="2" aria-label="Leverage">
+        <div class="lev-presets" id="lev-presets"><button data-l="1">1x</button><button data-l="2">2x</button><button data-l="5">5x</button><button data-l="10">10x</button><button data-l="20">20x</button></div>
       </div>
       <div class="avail"><span>Available</span><b class="num" id="f-avail">—</b></div>
       <label class="field"><span id="price-label">Price</span><input id="f-price" inputmode="decimal" autocomplete="off"><em>USDT</em></label>
@@ -1290,10 +1381,13 @@ function rgba(hex, a){ const n = parseInt(hex.slice(1), 16); return `rgba(${n >>
 // The chart library shows times in UTC; this shifts them to local time
 const T = ms => Math.floor(ms / 1000) - new Date(ms).getTimezoneOffset() * 60;
 const isMobile = () => matchMedia('(max-width:760px)').matches;
+const isTouch = () => matchMedia('(pointer:coarse)').matches || isMobile();
+const trimZ = x => String(x).replace(/(\.\d*?[1-9])0+$/, '$1').replace(/\.0+$/, '');
 
 function toast(msg, type = ''){
   const el = document.createElement('div');
   el.className = 'toast ' + type; el.innerHTML = msg;
+  if (isMobile()) $('#toasts').replaceChildren();  // phone: one message at a time
   $('#toasts').appendChild(el);
   setTimeout(() => { el.style.opacity = 0; el.style.transition = 'opacity .3s'; setTimeout(() => el.remove(), 300); }, 4200);
 }
@@ -1314,7 +1408,7 @@ const defaultState = () => ({
     {id: 's-vol', type: 'vol', p: {}, color: '#9aa4b2', on: true}],
   osc: {id: 'osc', type: 'rsi', p: {len: 14}, color: '#a78bfa', on: true},
   ctype: 'candles', scale: 'normal', theme: 'dark', magnet: false, lockAll: false, hideDrawings: false,
-  positions: [], mode: 'spot', lev: 10, eqHist: [], pnlRange: '1D',
+  positions: [], mode: 'spot', lev: 2, eqHist: [], pnlRange: '1D',
   smart: [], daily: null, streak: {n: 0, last: '', best: 0}, badges: [], league: [], calm: false
 });
 let S;
@@ -2413,7 +2507,12 @@ function renderLev(){
   $('#lev-val').className = 'num ' + (l >= 25 ? 'down' : l >= 10 ? 'warn-t' : '');
   document.querySelectorAll('#lev-presets button').forEach(b => b.classList.toggle('on', +b.dataset.l === l));
 }
+// Leverage is hidden for people who said they never traded, until they switch it on in Settings
+const levOn = () => S.showLev != null ? !!S.showLev : S.level !== 'new';
 function renderForm(){
+  const lv = levOn() || S.positions.length > 0;
+  $('#modes').hidden = !lv;
+  if (!lv && S.mode === 'perp'){ S.mode = 'spot'; }
   const a = base(S.symbol), perp = isPerp();
   if (perp) otype = 'market';
   $('#trade-panel').dataset.mode = S.mode;
@@ -2439,7 +2538,7 @@ function updateFee(){
   $('#f-fee').textContent = t > 0 ? fmtUSD(t * (perp ? FEE_PERP : FEE)) : '—';
   if (perp){
     $('#f-margin').textContent = t > 0 ? fmtUSD(t / S.lev) : '—';
-    const p = refPrice(); $('#f-liq').textContent = p ? fmtP(liqPrice(side === 'buy' ? 'long' : 'short', p, S.lev)) : '—';
+    const p = refPrice(); $('#f-liq').textContent = p && t > 0 ? fmtP(liqPrice(side === 'buy' ? 'long' : 'short', p, S.lev)) : '—';
   }
   renderRisk();
 }
@@ -2469,6 +2568,7 @@ function submitPerp(){
   if (sl && (long ? sl <= p.liq : sl >= p.liq)) toast('Heads up: your stop loss is past the liquidation price, so liquidation would hit first.', 'warn');
   toast(`Opened <b>${long ? 'LONG' : 'SHORT'} ${lev}x</b> · ${fmtQ(qty)} ${a} at $${fmtP(price)} · margin ${fmtUSD(p.margin)} · liq. $${fmtP(p.liq)}`, 'ok');
   $('#f-qty').value = ''; $('#f-total').value = ''; $('#f-tp').value = ''; $('#f-sl').value = '';
+  updateFee();
   afterPos();
 }
 document.querySelectorAll('#sides button').forEach(b => b.onclick = () => { side = b.dataset.side; renderForm(); recalcFromQty(); });
@@ -2515,17 +2615,18 @@ $('#f-submit').onclick = () => {
     toast(`${type === 'limit' ? 'Limit' : 'Stop'} order placed: ${side} ${fmtQ(qty)} ${a} at $${fmtP(price)}`, 'ok');
   }
   save(); syncMarketStream(); refreshLines();
-  $('#f-qty').value = ''; $('#f-total').value = '';
+  $('#f-qty').value = ''; $('#f-total').value = ''; updateFee();
   mark('port', 'orders', 'hist', 'form', 'header');
   recordEquity(true);
 };
 
 /* ---------------- Header ---------------- */
 function renderHeader(){
-  const s = S.symbol, a = base(s), t = tickers[s];
+  const s = S.symbol, a = base(s), t0 = tickers[s];
+  const t = RP && t0 ? {...t0, last: rpPx(), chg: (rpPx() - RP.full[Math.max(0, RP.i - 24)].c) / RP.full[Math.max(0, RP.i - 24)].c * 100} : t0;
   if ($('#h-icon').dataset.a !== a.toLowerCase()) $('#h-icon').outerHTML = coinHTML(a, false, 'h-icon');
   $('#h-pair').textContent = a + '/USDT';
-  $('#h-name').textContent = NAMES[a] || a;
+  $('#h-name').textContent = RP ? 'Replay · ' + new Date(RP.full[RP.i].t).toLocaleDateString('en-GB', {day: '2-digit', month: 'short'}) : NAMES[a] || a;
   $('#tb-sym').textContent = s;
   if (t){
     const el = $('#h-price');
@@ -2556,7 +2657,7 @@ function renderBook(){
     const mid = (asks[0][0] + bids[0][0]) / 2, sp = asks[0][0] - bids[0][0];
     $('#mid').textContent = fmtP(mid);
     $('#mid').className = 'num ' + (trades[0] && !trades[0].m ? 'up' : trades[0] ? 'down' : '');
-    $('#spr').textContent = `spread ${fmtP(sp)} (${nf(sp / mid * 100, 3)}%)`;
+    $('#spr').textContent = `spread ${trimZ(fmtP(sp))} (${nf(sp / mid * 100, 3)}%)`;
   } else { $('#mid').textContent = '—'; $('#spr').textContent = '—'; }
 }
 function renderTrades(){
@@ -2759,7 +2860,7 @@ function openModal(html, onMount){
   closeModal();
   const bg = document.createElement('div'); bg.className = 'modal-bg';
   bg.innerHTML = `<div class="modal" role="dialog" aria-modal="true">${html}</div>`;
-  bg.addEventListener('mousedown', e => { if (e.target === bg) closeModal(); });
+  bg.addEventListener('mousedown', e => { if (e.target === bg && !bg.dataset.lock) closeModal(); });
   bg.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeModal(); });
   document.body.appendChild(bg); MODAL = bg;
   onMount && onMount(bg);
@@ -2784,13 +2885,13 @@ function parseInterval(q){
 function openSearch(initial = ''){
   openModal(`<header><h2>Symbol search</h2><button class="x-btn" data-close aria-label="Close">×</button></header>
     <div class="msearch"><input id="sq" placeholder="Search a coin, e.g. SOL or Ethereum" autocomplete="off" spellcheck="false" aria-label="Search symbols">
-    <div class="mhint">↑↓ to move · Enter to open · ★ adds to the watchlist · type <span class="kbd">15m</span> or <span class="kbd">4h</span> to change the interval</div></div>
+    <div class="mhint">${isTouch() ? 'Tap a coin to open its chart · ★ adds it to your watchlist' : '↑↓ to move · Enter to open · ★ adds to the watchlist · type <span class="kbd">15m</span> or <span class="kbd">4h</span> to change the interval'}</div></div>
     <div class="mbody" id="sres"><div class="empty">Loading pairs…</div></div>`, async bg => {
     const q = bg.querySelector('#sq'); q.value = initial; q.focus();
     let list = [], act = 0;
     const draw = () => {
       const s = q.value.trim().toUpperCase(), iv = parseInterval(q.value);
-      const pairs = (ALL || []).filter(p => !s || p.a.startsWith(s) || p.s.startsWith(s) || (NAMES[p.a] || '').toUpperCase().includes(s)).slice(0, 60);
+      const pairs = (ALL || []).filter(p => s ? (p.a.startsWith(s) || p.s.startsWith(s) || (NAMES[p.a] || '').toUpperCase().includes(s)) : realCoin(p.s)).slice(0, 60);
       pairs.sort((x, y) => (y.a === s) - (x.a === s));
       list = [...(iv ? [{iv}] : []), ...pairs]; act = Math.min(act, Math.max(0, list.length - 1));
       bg.querySelector('#sres').innerHTML = list.length ? list.map((p, i) => p.iv
@@ -2937,8 +3038,9 @@ function nextClose(){
   return k.t + IV_SEC[S.interval] * 1000;
 }
 function tick(){
-  const n = nextClose(), now = new Date();
-  if (n){ const ms = Math.max(0, n - now), h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000), s = Math.floor(ms % 60000 / 1000);
+  const n = RP ? null : nextClose(), now = new Date();
+  if (RP) $('#countdown').textContent = 'Replay · ' + new Date(RP.full[RP.i].t).toLocaleString('en-GB', {day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'});
+  else if (n){ const ms = Math.max(0, n - now), h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000), s = Math.floor(ms % 60000 / 1000);
     $('#countdown').textContent = 'Bar closes in ' + (h >= 48 ? `${Math.floor(h / 24)}d ${h % 24}h` : (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0')); }
   const off = -now.getTimezoneOffset() / 60;
   $('#clock').textContent = `${now.toLocaleTimeString('en-GB')} (UTC${off >= 0 ? '+' : ''}${off})`;
@@ -2948,7 +3050,7 @@ setInterval(tick, 1000);
 /* ---------------- Keyboard shortcuts ---------------- */
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape'){
-    if (MODAL){ closeModal(); return; }
+    if (MODAL){ if (!MODAL.dataset.lock) closeModal(); return; }
     closeCtx(); if (drawTool !== 'cursor') setTool('cursor'); else select(null);
     if (measureTmp){ measureTmp = null; drawSoon(); } return;
   }
@@ -2996,10 +3098,16 @@ function setBTab(t){
   if (tab === t) return;
   tab = t; document.querySelectorAll('#btabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === t)); renderTab();
 }
-function setMTab(t){
+const SEC_TITLE = {journal: 'Journal', league: 'League', alerts: 'Alerts', activity: 'Activity'};
+let backTab = 'home';
+function setMTab(t, sec){
+  const cur = document.body.dataset.mtab;
+  if (t === 'port' && cur !== 'port') backTab = cur || 'home';
   if (t === 'explore') setBTab('explore');
-  else if (t === 'port' && tab === 'explore') setBTab('port');
+  else if (t === 'port' && (tab === 'explore' || !sec || sec === 'activity') && !['port', 'pos', 'orders', 'hist'].includes(tab)) setBTab('port');
   document.body.dataset.mtab = t;
+  document.body.dataset.msec = t === 'port' ? (sec || 'activity') : '';
+  if (t === 'port') $('#msec-title').textContent = SEC_TITLE[sec || 'activity'];
   document.querySelectorAll('#mnav button[data-mt]').forEach(b => b.classList.toggle('on', b.dataset.mt === t));
   if (t === 'home') renderHome();
   if (t === 'profile') renderProfile();
@@ -3007,6 +3115,7 @@ function setMTab(t){
   window.scrollTo(0, 0);
 }
 $('#mnav').addEventListener('click', e => { const b = e.target.closest('button[data-mt]'); if (b) setMTab(b.dataset.mt); });
+$('#msec-back').onclick = () => setMTab(backTab && backTab !== 'port' ? backTab : 'home');
 $('#m-search').onclick = () => openSearch('');
 $('#mquick').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -3020,7 +3129,7 @@ function renderChips(){
   const b = book.bids[0]?.[0], a = book.asks[0]?.[0];
   $('#qc-bid').textContent = b ? fmtP(b) : '—';
   $('#qc-ask').textContent = a ? fmtP(a) : '—';
-  $('#qc-spr').textContent = a && b ? fmtP(a - b) : '—';
+  $('#qc-spr').textContent = a && b ? trimZ(fmtP(a - b)) : '—';
   const perp = isPerp();
   $('#qchips .sell small').textContent = perp ? 'SHORT' : 'SELL';
   $('#qchips .buy small').textContent = perp ? 'LONG' : 'BUY';
@@ -3037,7 +3146,7 @@ $('#qchips').addEventListener('click', e => {
 
 /* ---------------- Explore: top movers ---------------- */
 // leaves out stablecoins and leveraged tokens (they are not real price moves)
-const realCoin = s => !/^(USDC|FDUSD|TUSD|BUSD|DAI|USDP|USD1|USDE|PYUSD|EUR|AEUR|XUSD|RLUSD)USDT$/.test(s) && !/(UP|DOWN|BULL|BEAR)USDT$/.test(s) && !/^[A-Z]{4,}BUSDT$/.test(s);
+const realCoin = s => !/^(USDC|FDUSD|TUSD|BUSD|DAI|USDP|USD1|USDE|PYUSD|EUR|AEUR|XUSD|RLUSD|U|EURI|GBP|TRY|BRL|JPY)USDT$/.test(s) && !/USD[A-Z0-9]*USDT$/.test(s) && !/(UP|DOWN|BULL|BEAR)USDT$/.test(s) && !/^[A-Z]{4,}BUSDT$/.test(s);
 let exploreTs = 0;
 async function renderExplore(body){
   if (!ALL || Date.now() - exploreTs > 60000){
@@ -3314,13 +3423,14 @@ function cutReplay(){
   candles = RP.full.slice(0, RP.i + 1); TIMES = RP.times.slice(0, RP.i + 1);
   renderChart(); refreshLines();
   chart.timeScale().setVisibleLogicalRange({from: candles.length - 120, to: candles.length + 20});
+  renderHeader(); tick();
 }
 function stepReplay(){
   if (!RP) return;
   if (RP.i >= RP.full.length - 1){ pauseReplay(); toast('You reached the present. Exit replay to go back to live.'); return; }
   RP.i++; candles.push(RP.full[RP.i]); TIMES.push(RP.times[RP.i]);
   updateLastBar(); RP.bars++; if (RP.bars % 10 === 0) bump('replay', 10);
-  renderRpBar();
+  renderRpBar(); renderHeader(); tick();
 }
 function pauseReplay(){ if (RP && RP.playing){ clearInterval(RP.playing); RP.playing = 0; renderRpBar(); } }
 function playReplay(){ if (!RP) return; if (RP.playing) return pauseReplay(); RP.playing = setInterval(stepReplay, 700 / RP.speed); renderRpBar(); }
@@ -3334,6 +3444,7 @@ function stopReplay(silent){
   const sum = RP;
   candles = RP.full; TIMES = RP.times; RP = null;
   $('#rpbar').hidden = true; $('#replay-btn').classList.remove('on'); document.body.classList.remove('replay');
+  renderHeader(); tick();
   if (silent) return;
   renderChart(); refreshLines(); resetView();
   if (sum.n) toast(`Replay done · ${sum.n} trade${sum.n > 1 ? 's' : ''}, ${Math.round(sum.w / sum.n * 100)}% wins · practise result <span class="${cls(sum.pnl)}">${fmtSigned(sum.pnl)}</span>`, 'ok');
@@ -3416,7 +3527,7 @@ function accountHTML(){
   const eq = equity(), pnl = eq - START_CASH, pct = pnl / START_CASH * 100, pr = S.profile;
   const upnl = S.positions.reduce((a, p) => a + posUpnl(p), 0);
   const coins = Object.entries(S.holdings).map(([a, h]) => { const px = priceOf(a + 'USDT'), val = px != null ? h.qty * px : h.cost, d = val - h.cost; return {a, h, val, d}; }).sort((x, y) => y.val - x.val);
-  const mover = ALL ? ALL.filter(r => r.qv > 2e7 && realCoin(r.s)).sort((a, b) => Math.abs(b.chg) - Math.abs(a.chg))[0] : null;
+  const mover = ALL ? ALL.filter(r => realCoin(r.s)).slice(0, 20).sort((a, b) => Math.abs(b.chg) - Math.abs(a.chg))[0] : null;
   const ini = (pr.emoji || pr.name.trim()[0] || 'C').toUpperCase();
   const watch = S.watch.slice(0, 5).map(s => { const t = tickers[s]; return `<button class="acc-row" data-acc-go="${s}">${coinHTML(base(s))}<span class="acc-nm"><b>${esc(NAMES[base(s)] || base(s))}</b><small>${esc(base(s))}/USDT</small></span><span class="acc-v"><b class="num">${t ? fmtP(t.last) : '—'}</b>${t ? `<span class="chg num ${cls(t.chg)}">${fmtPct(t.chg)}</span>` : ''}</span></button>`; }).join('');
   return `<div class="acc">
@@ -3424,11 +3535,12 @@ function accountHTML(){
     <div class="acc-bal num">${fmtUSD(eq)}</div>
     <div class="acc-chg"><span class="num ${cls(pnl)}">${fmtSigned(pnl)}</span><span class="acc-pill num ${pnl >= 0 ? 'up' : 'down'}">${fmtPct(pct)}</span><span class="muted">all time</span></div>
     <button class="acc-card" data-acc="trade"><span class="acc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="3"/><circle cx="15.5" cy="12" r="1.6"/></svg></span><span class="acc-nm"><b>Cash</b><small class="acc-accent">Ready to trade · USDT</small></span><b class="num">${fmtUSD(freeCash())}</b></button>
-    <button class="acc-card" data-acc="pos"><span class="acc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18 10 12l4 4 6-8"/><path d="M15 8h5v5"/></svg></span><span class="acc-nm"><b>Leverage positions</b><small>${S.positions.length} open</small></span><b class="num ${S.positions.length ? cls(upnl) : ''}">${S.positions.length ? fmtSigned(upnl) : '—'}</b></button>
-    <div class="acc-quick"><button data-acc="journal"><span>📓</span>Journal</button><button data-acc="league"><span>🏆</span>League</button><button data-acc="replay"><span>⏪</span>Replay</button><button data-acc="alerts"><span>🔔</span>Alerts</button></div>
-    ${mover && !homeDismiss ? `<div class="acc-live"><button class="acc-x" data-acc="dismiss" aria-label="Hide">×</button><div class="acc-live-t"><small>LIVE NOW</small><p>${esc(mover.a)} is ${mover.chg >= 0 ? 'up' : 'down'} <span class="${cls(mover.chg)}">${fmtPct(mover.chg)}</span> today, the biggest move among big coins.</p><button class="acc-link" data-acc-go="${mover.s}">See the chart ›</button></div><div class="acc-live-img">${coinHTML(mover.a)}</div></div>` : ''}
+    ${levOn() || S.positions.length ? `<button class="acc-card" data-acc="pos"><span class="acc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18 10 12l4 4 6-8"/><path d="M15 8h5v5"/></svg></span><span class="acc-nm"><b>Leverage positions</b><small>${S.positions.length} open</small></span><b class="num ${S.positions.length ? cls(upnl) : ''}">${S.positions.length ? fmtSigned(upnl) : '—'}</b></button>` : ''}
+    <div class="acc-quick"><button data-acc="port"><span>🧾</span>Activity</button><button data-acc="journal"><span>📓</span>Journal</button><button data-acc="alerts"><span>🔔</span>Alerts</button></div>
+    ${saveNagHTML()}
+    ${mover && !homeDismiss ? `<div class="acc-live"><button class="acc-x" data-acc="dismiss" aria-label="Hide">×</button><div class="acc-live-t"><small>LIVE NOW</small><p>${esc(mover.a)} is ${mover.chg >= 0 ? 'up' : 'down'} <span class="${cls(mover.chg)}">${fmtPct(mover.chg)}</span> today, the biggest move among the 20 most traded coins.</p><button class="acc-link" data-acc-go="${mover.s}">See the chart ›</button></div><div class="acc-live-img">${coinHTML(mover.a)}</div></div>` : ''}
     <button class="acc-h" data-acc="port">Coins <span>›</span></button>
-    ${coins.length ? coins.map(c => `<button class="acc-row" data-acc-go="${c.a}USDT">${coinHTML(c.a)}<span class="acc-nm"><b>${esc(NAMES[c.a] || c.a)}</b><small class="num">${fmtQ(c.h.qty)} ${esc(c.a)}</small></span><span class="acc-v"><b class="num">${fmtUSD(c.val)}</b><small class="num ${cls(c.d)}">${fmtSigned(c.d)}</small></span></button>`).join('') : `<div class="acc-empty">No coins yet. Your first buy shows up here.</div>`}
+    ${coins.length ? coins.map(c => `<button class="acc-row" data-acc-go="${c.a}USDT">${coinHTML(c.a)}<span class="acc-nm"><b>${esc(NAMES[c.a] || c.a)}</b><small class="num">${fmtQ(c.h.qty)} ${esc(c.a)}</small></span><span class="acc-v"><b class="num">${fmtUSD(c.val)}</b><small class="num ${cls(c.d)}">${fmtSigned(c.d)}</small></span></button>`).join('') : `<div class="acc-empty">No coins yet. Your first buy shows up here.<button class="acc-first" data-acc="first">Buy $100 of Bitcoin</button></div>`}
     <button class="acc-h" data-acc="markets">Watchlist <span>›</span></button>
     ${watch}
     <div class="acc-btns"><button class="acc-b2" data-acc="port">Activity</button><button class="acc-b1" data-acc="trade">Trade</button></div>
@@ -3441,6 +3553,21 @@ function renderHome(){
   if (m){ m.outerHTML = accountHTML(); return; }
   if (isMobile()) $('#home').innerHTML = accountHTML();
 }
+// Home card that asks to save progress, once the user has traded and isn't signed in
+function saveNagHTML(){
+  if (!window.CaravelCloud || CaravelCloud.signedIn() || localStorage.getItem('caravel.syncnag') || !S.history.length) return '';
+  return `<div class="acc-nag"><button class="acc-x" data-acc="nag-x" aria-label="Hide">×</button><b>Save your progress</b><small>Sign in with your email so your trades are kept and work on any device. No password.</small><button class="acc-first" data-acc="nag">Save my account</button></div>`;
+}
+// Guided first trade: prefill a $100 market buy of BTC and show the form
+function firstBuy(){
+  if (S.symbol !== 'BTCUSDT') selectSymbol('BTCUSDT');
+  side = 'buy'; otype = 'market'; if (S.mode !== 'spot'){ S.mode = 'spot'; save(); }
+  renderForm();
+  const go = () => { const t = $('#f-total'); t.value = '100'; t.dispatchEvent(new Event('input')); };
+  if (isMobile()) setMTab('trade'); go(); setTimeout(go, 600);
+  setTimeout(() => { $('#f-submit').scrollIntoView({block: 'center', behavior: 'smooth'}); $('#f-submit').classList.add('pulse'); setTimeout(() => $('#f-submit').classList.remove('pulse'), 2600); }, 120);
+  toast('We filled in a <b>$100</b> Bitcoin buy. Tap <b>Buy BTC</b> to place it. It’s virtual money.');
+}
 function onAccClick(e){
   const g = e.target.closest('[data-acc-go]');
   if (g){ closeModal(); selectSymbol(g.dataset.accGo); if (isMobile()) setMTab('chart'); return; }
@@ -3448,11 +3575,14 @@ function onAccClick(e){
   const k = a.dataset.acc;
   if (k === 'profile'){ if (isMobile()) setMTab('profile'); else openProfile(); return; }
   if (k === 'dismiss'){ homeDismiss = true; renderHome(); return; }
+  if (k === 'nag-x'){ localStorage.setItem('caravel.syncnag', '1'); renderHome(); return; }
+  if (k === 'nag'){ closeModal(); if (window.CaravelCloud) CaravelCloud.open(); return; }
+  if (k === 'first'){ closeModal(); return firstBuy(); }
   closeModal();
   if (k === 'trade'){ if (isMobile()) setMTab('trade'); else $('#f-qty').focus(); }
-  else if (k === 'pos' || k === 'port'){ setBTab(k === 'pos' ? 'pos' : 'port'); if (isMobile()) setMTab('port'); }
+  else if (k === 'pos' || k === 'port'){ setBTab(k === 'pos' ? 'pos' : 'port'); if (isMobile()) setMTab('port', 'activity'); }
   else if (k === 'markets'){ if (isMobile()) setMTab('markets'); }
-  else if (k === 'journal' || k === 'league' || k === 'alerts'){ setBTab(k); if (isMobile()) setMTab('port'); }
+  else if (k === 'journal' || k === 'league' || k === 'alerts'){ setBTab(k); if (isMobile()) setMTab('port', k); }
   else if (k === 'replay'){ if (isMobile()) setMTab('chart'); setTimeout(startReplay, 80); }
 }
 $('#home').addEventListener('click', onAccClick);
@@ -3518,7 +3648,7 @@ const ICO = {
   cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   journal: '<path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M8 7h6M8 11h6"/>',
   league: '<path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
-  bell: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>', leaf: '<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19 13 11"/>',
+  lev: '<path d="M4 18 10 12l4 4 6-8"/><path d="M15 8h5v5"/>', bell: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>', leaf: '<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19 13 11"/>',
   moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>', key: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
   share: '<path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
   reset: '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>', replay: '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="m10 9 5 3-5 3z"/>',
@@ -3563,7 +3693,7 @@ function profileHTML(){
       <div class="px-handle">@${esc(pr.handle)}</div>
       <p class="px-bio${pr.bio ? '' : ' muted'}">${pr.bio ? esc(pr.bio) : 'No bio yet'}</p>
       <div class="px-meta">${pr.loc ? `<span>${ic('pin')}${esc(pr.loc)}</span>` : ''}${link ? `<a href="${esc(/^https?:/.test(pr.link) ? pr.link : 'https://' + pr.link)}" target="_blank" rel="noopener noreferrer">${ic('link')}${esc(link)}</a>` : ''}<span>${ic('cal')}Joined ${joined}</span></div>
-      <div class="px-stats"><span><b class="num">${closed.length}</b> Trades</span><span><b class="num">${closed.length ? Math.round(wins / closed.length * 100) + '%' : '—'}</b> Win rate</span><span><b class="num">#${rank}</b> League</span></div>
+      <div class="px-stats"><span><b class="num">${closed.length}</b> Trades</span><span><b class="num">${closed.length ? Math.round(wins / closed.length * 100) + '%' : '—'}</b> Win rate</span>${S.league.length ? `<span><b class="num">#${rank}</b> League</span>` : ''}</div>
       ${pr.coins.length ? `<div class="px-coins">${pr.coins.map(a => `<button data-pr-coin="${esc(a)}">${coinHTML(a)}<span>${esc(a)}</span></button>`).join('')}</div>` : ''}
       <div class="px-btns"><button data-pr-act="share">Share Profile</button><button data-pr-act="edit">Edit Profile</button></div>
     </div>
@@ -3629,7 +3759,7 @@ function openSettings(){
   openModal(`<header><h2>Settings</h2><button class="x-btn" data-close aria-label="Close">×</button></header><div class="mbody pr-modal"><div class="pr" id="pr-set">
     <div class="pr-group">${row('cloud', 'link', 'Account &amp; sync', `<span class="muted" style="margin-left:auto;margin-right:8px;font-size:14px">${window.CaravelCloud && CaravelCloud.signedIn() ? 'On' : 'Off'}</span><span class="chev">›</span>`)}</div>
     <div class="pr-group">${row('journal', 'journal', 'Journal')}${row('league', 'league', 'League')}${row('alerts', 'bell', 'Alerts')}${row('replay', 'replay', 'Practise in Replay')}</div>
-    <div class="pr-group">${row('calm', 'leaf', 'Calm mode', sw(S.calm))}${row('theme', 'moon', 'Dark mode', sw(S.theme !== 'light'))}${row('help', 'key', 'Keyboard shortcuts')}</div>
+    <div class="pr-group">${row('lev', 'lev', 'Leverage trading<small>Long and short with borrowed money. Riskier.</small>', sw(levOn()))}${row('calm', 'leaf', 'Calm mode<small>Hide the extras: just the chart and your position</small>', sw(S.calm))}${row('theme', 'moon', 'Dark mode', sw(S.theme !== 'light'))}${isTouch() ? '' : row('help', 'key', 'Keyboard shortcuts')}</div>
     <div class="pr-group">${row('reset', 'reset', '<span class="down">Reset paper account</span>', '')}</div>
     <p class="pr-foot">Caravel · live Binance prices · not financial advice</p></div></div>`, bg => bg.addEventListener('click', onProfileClick));
 }
@@ -3652,9 +3782,15 @@ function onProfileClick(e){
   if (k === 'theme'){ $('#theme').click(); a.querySelector('.pr-sw').classList.toggle('on', S.theme !== 'light'); return; }
   if (k === 'reset'){ closeModal(); $('#reset').click(); return; }
   if (k === 'help'){ closeModal(); return openHelp(); }
-  if (k === 'cloud') return window.CaravelCloud ? CaravelCloud.open() : toast('Cloud sync is not available right now.', 'warn');
+  if (k === 'lev'){ S.showLev = !levOn(); if (!S.showLev && S.mode === 'perp' && !S.positions.length) S.mode = 'spot'; save(); renderForm(); a.querySelector('.pr-sw').classList.toggle('on', levOn()); return; }
+  if (k === 'cloud'){
+    if (!window.CaravelCloud) return toast('Cloud sync is not available right now.', 'warn');
+    CaravelCloud.open();
+    MODAL && MODAL.addEventListener('click', ev => { if (ev.target.closest('[data-close]')) setTimeout(openSettings, 0); });
+    return;
+  }
   closeModal();
-  if (k === 'league' || k === 'journal' || k === 'alerts'){ setBTab(k); if (isMobile()) setMTab('port'); return; }
+  if (k === 'league' || k === 'journal' || k === 'alerts'){ setBTab(k); if (isMobile()) setMTab('port', k); return; }
   if (k === 'replay'){ if (isMobile()) setMTab('chart'); setTimeout(startReplay, 80); }
 }
 $('#profile').addEventListener('click', onProfileClick);
@@ -3681,6 +3817,49 @@ function renderMTick(){
 $('#mtick').onclick = () => setMTab('chart');
 setInterval(() => { if (isMobile() && ['home', 'profile', 'markets', 'explore'].includes(document.body.dataset.mtab)) renderMTick(); }, 2000);
 
+/* ---------------- First run: welcome, name, experience ---------------- */
+const freshAccount = () => !S.history.length && !S.positions.length && !Object.keys(S.holdings).length && !S.orders.length && Math.abs(S.cash - START_CASH) < 1e-6;
+const slug = x => (x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '').slice(0, 14);
+function openOnboarding(){
+  let step = 0; const d = {name: '', handle: ''};
+  openModal(`<div class="ob" id="ob"></div>`, bg => {
+    bg.dataset.lock = '1'; bg.classList.add('ob-bg');
+    const el = bg.querySelector('#ob');
+    const dots = () => `<div class="ob-dots">${[0, 1, 2].map(i => `<i class="${i === step ? 'on' : ''}"></i>`).join('')}</div>`;
+    const paint = () => {
+      if (step === 0) el.innerHTML = `${dots()}<div class="ob-logo">⛵</div><h2>Learn to trade crypto without risking a cent</h2>
+        <p class="muted">You get <b>$10,000 of virtual money</b> to practise with.</p>
+        <ul class="ob-list"><li><b>Real prices</b><span>Live from Binance, second by second</span></li><li><b>Zero risk</b><span>No deposits, no real money, ever</span></li><li><b>Get better</b><span>A journal and stats that show your habits</span></li></ul>
+        <button class="ob-go" data-ob="next">Get started</button>`;
+      else if (step === 1) el.innerHTML = `${dots()}<h2>What should we call you?</h2><p class="muted">Friends see this when you share your profile. You can change it later.</p>
+        <label class="ob-f"><span>Name</span><input id="ob-name" maxlength="30" placeholder="Your name" autocomplete="given-name" value="${esc(d.name)}"></label>
+        <label class="ob-f"><span>Username</span><div class="pe-at">@<input id="ob-handle" maxlength="20" placeholder="username" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(d.handle)}"></div></label>
+        <button class="ob-go" data-ob="next">Continue</button><button class="ob-skip" data-ob="skip">Skip for now</button>`;
+      else el.innerHTML = `${dots()}<h2>How much have you traded before?</h2><p class="muted">We’ll set Caravel up to match. You can change this in Settings.</p>
+        <div class="ob-lv"><button data-lv="new"><b>Never</b><span>Show me the basics first</span></button><button data-lv="some"><b>A little</b><span>I know how buying and selling works</span></button><button data-lv="pro"><b>I trade regularly</b><span>Give me everything, leverage included</span></button></div>`;
+      const n = el.querySelector('#ob-name'), h = el.querySelector('#ob-handle');
+      if (n){ n.focus(); n.oninput = () => { d.name = n.value; if (!h.dataset.touched){ d.handle = slug(n.value); h.value = d.handle; } }; h.oninput = () => { h.dataset.touched = 1; d.handle = h.value; }; }
+    };
+    el.addEventListener('click', e => {
+      const b = e.target.closest('[data-ob]');
+      if (b){
+        if (b.dataset.ob === 'skip'){ d.name = ''; d.handle = ''; step = 2; return paint(); }
+        if (step === 1 && !d.name.trim()){ toast('Type a name, or tap Skip for now.', 'warn'); return; }
+        step++; return paint();
+      }
+      const lv = e.target.closest('[data-lv]'); if (!lv) return;
+      const pr = S.profile;
+      if (d.name.trim()) pr.name = d.name.trim().slice(0, 30);
+      const hd = (d.handle || '').replace(/[^\w.]/g, '').slice(0, 20);
+      if (hd) pr.handle = hd; else if (pr.handle === 'caravel') pr.handle = (slug(pr.name) || 'trader') + Math.floor(100 + Math.random() * 900);
+      S.level = lv.dataset.lv; S.onboarded = true; if (S.level !== 'pro') S.mode = 'spot';
+      save(); closeModal(); paintAvatars(); renderForm(); if (isMobile()){ setMTab('home'); renderProfile(); } renderHome();
+      toast(S.level === 'new' ? 'You have <b>$10,000</b> of virtual money. Start with a small Bitcoin buy below.' : 'All set. Your <b>$10,000</b> is ready to trade.', 'ok');
+    });
+    paint();
+  });
+}
+
 /* ---------------- Start ---------------- */
 if (!S.watch.includes(S.symbol)) S.watch.unshift(S.symbol);
 applyTheme();
@@ -3694,6 +3873,8 @@ S.watch.forEach(loadSpark);
 syncMarketStream();
 loadSymbol();
 tick();
+if (S.onboarded == null){ S.onboarded = !(freshAccount() && S.profile.handle === 'caravel'); save(); }
+if (!S.onboarded && !/access_token|type=magiclink/.test(location.hash)) setTimeout(openOnboarding, 400);
 </script>
 <script src="vendor/supabase-2.120.1.js"></script>
 <script src="cloud.js"></script>
