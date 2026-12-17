@@ -1,2 +1,5 @@
+# Caravel moved to Cloudflare Pages (2026-12-17).
+# Skip every Netlify build so pushes to main no longer spend Netlify credits.
 [build]
   publish = "."
+  ignore = "exit 0"
