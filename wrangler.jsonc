@@ -1,0 +1,8 @@
+// Cloudflare Workers (static assets only): serves the repo root as the Caravel site.
+{
+  "name": "caravel",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "."
+  }
+}
