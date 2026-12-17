@@ -965,6 +965,72 @@ html:not([data-theme="light"]) .acc-av,html:not([data-theme="light"]) .acc-av .a
   .acc-card,.acc-row{border-radius:22px}
 }
 .ch-row.done i{display:none}
+
+/* ---------- X-style profile ---------- */
+.px{display:flex;flex-direction:column;margin:-8px -4px 0}
+.px-banner{position:relative;height:150px;border-radius:0 0 4px 4px}
+.px-top{position:absolute;top:12px;right:12px;display:flex;gap:8px}
+.px-rb{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#fff}
+.px-rb svg{width:20px;height:20px}
+.px-head{padding:0 16px;display:flex;flex-direction:column}
+.px-av{width:92px;height:92px;border-radius:50%;padding:0;margin-top:-46px;border:4px solid #000;background:#000;overflow:hidden;flex:none}
+html[data-theme="light"] .px-av{border-color:var(--bg);background:var(--bg)}
+.px-av .av-img,.px-av .av-ini{width:100%;height:100%} .px-av .av-ini{font-size:34px}
+.px-name{font:800 24px var(--font-d);letter-spacing:-.02em;margin:12px 0 0;display:flex;align-items:center;gap:6px}
+.px-flair{font-size:18px}
+.px-handle{color:var(--muted);font-size:15px;margin-top:2px}
+.px-bio{font-size:15px;line-height:1.4;margin:12px 0 0;white-space:pre-wrap}
+.px-meta{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;color:var(--muted);font-size:14px}
+.px-meta span,.px-meta a{display:inline-flex;align-items:center;gap:5px} .px-meta svg{width:16px;height:16px}
+.px-meta a{color:var(--acct);text-decoration:none}
+.px-stats{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;color:var(--muted);font-size:14px} .px-stats b{color:var(--text);font-weight:700}
+.px-coins{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.px-coins button{display:flex;align-items:center;gap:6px;padding:4px 12px 4px 4px;border-radius:999px;background:var(--panel2);font-size:13px;font-weight:600}
+.px-coins .coin{width:24px;height:24px;font-size:9px}
+.px-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 4px}
+.px-btns button{height:40px;border-radius:999px;border:1px solid var(--line2);font-weight:700;font-size:15px}
+.px-btns button:active{background:var(--hover)}
+.px-tabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line);margin-top:10px}
+.px-tabs button{padding:14px 0;font-weight:600;font-size:15px;color:var(--muted);position:relative}
+.px-tabs button.on{color:var(--text)} .px-tabs button.on::after{content:"";position:absolute;left:30%;right:30%;bottom:-1px;height:3px;border-radius:3px;background:var(--acct)}
+.px-body{display:flex;flex-direction:column}
+.px-post{display:flex;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.px-pav{width:40px;height:40px;border-radius:50%;overflow:hidden;flex:none} .px-pav .av-img,.px-pav .av-ini{width:40px;height:40px;font-size:16px}
+.px-pb{flex:1;min-width:0} .px-ph{display:flex;gap:6px;align-items:baseline;font-size:14px;white-space:nowrap;overflow:hidden} .px-ph span{color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.px-pb p{margin:3px 0 0;font-size:15px} .px-pnl{font-size:22px;font-weight:700;margin-top:6px}
+.px-j{margin-top:6px;font-size:13px;color:var(--muted)}
+.px-empty{padding:40px 24px;text-align:center;display:flex;flex-direction:column;gap:6px} .px-empty b{font:800 20px var(--font-d)} .px-empty span{color:var(--muted);font-size:14px}
+.px-badges{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:14px 16px}
+.px-badge{padding:14px;border-radius:20px;background:var(--panel2);display:flex;flex-direction:column;gap:2px;opacity:.4;filter:grayscale(1)}
+.px-badge.got{opacity:1;filter:none} .px-badge span{font-size:26px} .px-badge b{font-size:14px} .px-badge small{font-size:12px;color:var(--muted)}
+.px-modal{padding:0} .modal:has(.px-modal){width:min(560px,100%)} .px-modal .px{margin:0}
+.px-link{color:var(--text);font-size:15px;padding:0} .px-save{padding:7px 16px;border-radius:999px;background:var(--text);color:#000;font-weight:700;font-size:14px}
+html[data-theme="light"] .px-save{color:#fff}
+.pe{padding:0 0 18px} .modal:has(.pe){width:min(520px,100%)}
+.pe-banner{position:relative;height:130px;display:flex;align-items:center;justify-content:center;gap:12px}
+.pe-cam{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.55);color:#fff;font-size:22px} .pe-cam svg{width:20px;height:20px}
+.pe-av{display:flex;align-items:flex-end;gap:12px;padding:0 16px;margin-top:-38px}
+.pe-av>button:first-child{position:relative;width:80px;height:80px;border-radius:50%;padding:0;border:4px solid #000;overflow:hidden;background:#000}
+.pe-av .av-img,.pe-av .av-ini{width:100%;height:100%} .pe-av .av-ini{font-size:30px}
+.pe-av .pe-cam{position:absolute;inset:0;margin:auto}
+.pe-sec{padding:14px 16px 0} .pe-sec small{color:var(--muted);font-size:13px}
+.pe-sw{display:flex;gap:10px;margin-top:8px} .pe-sw button{width:52px;height:34px;border-radius:12px;border:2px solid transparent} .pe-sw button.on{border-color:var(--text)}
+.pe-f{display:flex;flex-direction:column;gap:4px;margin:12px 16px 0;padding:8px 12px;border-radius:14px;border:1px solid var(--line2)}
+.pe-f:focus-within{border-color:var(--acct)}
+.pe-f span{font-size:12.5px;color:var(--muted);display:flex;justify-content:space-between} .pe-f em{font-style:normal}
+.pe-f input,.pe-f textarea{background:none;border:0;outline:none;color:var(--text);font:inherit;font-size:16px;resize:none;padding:0;width:100%}
+.pe-at{display:flex;align-items:center;gap:1px;font-size:16px;color:var(--muted)}
+.pe-acc{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pe-acc button{display:flex;align-items:center;gap:6px;padding:6px 12px 6px 6px;border-radius:999px;background:var(--panel2);font-size:13px;border:2px solid transparent}
+.pe-acc button i{width:20px;height:20px;border-radius:50%;background:var(--c)} .pe-acc button.on{border-color:var(--c)}
+@media (max-width:760px){
+  body[data-mtab="profile"] .profile{padding:0}
+  body[data-mtab="profile"] .app{padding-top:0}
+  .px{margin:0 -14px}
+  .px-banner{height:140px}
+}
+.px-av,.pe-av>button:first-child{position:relative;z-index:2}
+.av-ini{background:linear-gradient(135deg,var(--acc2,#f2c77a),var(--acct,#c98a2e))!important}
 </style>
 </head>
 <body data-mtab="home">
@@ -3380,11 +3446,7 @@ function onAccClick(e){
   if (g){ closeModal(); selectSymbol(g.dataset.accGo); if (isMobile()) setMTab('chart'); return; }
   const a = e.target.closest('[data-acc]'); if (!a) return;
   const k = a.dataset.acc;
-  if (k === 'profile'){
-    const n = prompt('Your name', S.profile.name); if (n == null) return;
-    const h = prompt('Your @handle', S.profile.handle); if (h == null) return;
-    S.profile.name = n.trim().slice(0, 30) || 'Trader'; S.profile.handle = h.replace(/[^\w.]/g, '').slice(0, 20) || 'caravel'; save(); renderHome(); return;
-  }
+  if (k === 'profile'){ if (isMobile()) setMTab('profile'); else openProfile(); return; }
   if (k === 'dismiss'){ homeDismiss = true; renderHome(); return; }
   closeModal();
   if (k === 'trade'){ if (isMobile()) setMTab('trade'); else $('#f-qty').focus(); }
@@ -3399,94 +3461,207 @@ $('#acct-chip').onclick = openAccount;
 $('#acct-chip').onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openAccount(); } };
 
 
-/* ---------------- Profile picture + Profile screen ---------------- */
+/* ---------------- Profile (X-style, fully personal) ---------------- */
+const ACCENTS = {gold: ['#e0a84f', '#f0c477', 'Gold'], mint: ['#2fd3b0', '#7ce8cf', 'Mint'], violet: ['#9b7bff', '#c2b0ff', 'Violet'], azure: ['#3ea6ff', '#8ccaff', 'Azure'], rose: ['#ff5c8a', '#ff9bb6', 'Rose'], ice: ['#cfd8e6', '#eef3fa', 'Ice']};
+const BANNERS = {
+  dusk: 'radial-gradient(120% 140% at 85% 120%,rgba(224,168,79,.55),transparent 55%),radial-gradient(90% 120% at 10% -10%,rgba(120,90,255,.45),transparent 60%),#0b0b0f',
+  sea: 'radial-gradient(120% 140% at 20% 120%,rgba(47,211,176,.5),transparent 55%),radial-gradient(90% 120% at 90% -20%,rgba(62,166,255,.45),transparent 60%),#05090c',
+  ember: 'radial-gradient(120% 160% at 50% 130%,rgba(255,92,60,.6),transparent 55%),radial-gradient(70% 100% at 0% 0%,rgba(224,168,79,.35),transparent 60%),#0c0604',
+  noir: 'linear-gradient(135deg,#1c1c1e,#000 60%),#000',
+  aurora: 'radial-gradient(80% 120% at 0% 100%,rgba(255,92,138,.45),transparent 60%),radial-gradient(80% 120% at 100% 0%,rgba(47,211,176,.45),transparent 60%),radial-gradient(60% 90% at 50% 50%,rgba(155,123,255,.35),transparent 70%),#06060a'};
+(function initProfile(){
+  const pr = S.profile;
+  pr.bio = pr.bio || ''; pr.loc = pr.loc || ''; pr.link = pr.link || ''; pr.coins = Array.isArray(pr.coins) ? pr.coins : [];
+  if (!ACCENTS[pr.accent]) pr.accent = 'gold';
+  if (!BANNERS[pr.bannerStyle]) pr.bannerStyle = 'dusk';
+  if (!pr.joined){ const ts = [Date.now(), ...S.history.map(h => h.ts), ...(S.eqHist[0] ? [S.eqHist[0][0]] : [])]; pr.joined = Math.min(...ts); }
+})();
+function applyAccent(){
+  const [a, b] = ACCENTS[S.profile.accent] || ACCENTS.gold, r = document.documentElement.style;
+  if (S.profile.accent === 'gold'){ r.removeProperty('--acct'); r.removeProperty('--acc'); r.removeProperty('--acc2'); return; }
+  r.setProperty('--acct', a); r.setProperty('--acc', a); r.setProperty('--acc2', b);
+}
 function avatarHTML(cls = ''){
   const pr = S.profile, ini = (pr.name.trim()[0] || 'C').toUpperCase();
   return pr.avatar ? `<img class="av-img ${cls}" src="${pr.avatar}" alt="">` : `<span class="av-ini ${cls}">${esc(ini)}</span>`;
 }
-function paintAvatars(){
-  $('#hdr-av').innerHTML = avatarHTML(); $('#nav-av').innerHTML = avatarHTML();
+function bannerCSS(pr = S.profile){ return pr.banner ? `background:#111 url(${pr.banner}) center/cover no-repeat` : `background:${BANNERS[pr.bannerStyle]}`; }
+function paintAvatars(){ $('#hdr-av').innerHTML = avatarHTML(); $('#nav-av').innerHTML = avatarHTML(); }
+// Reads an image file and crops it to w x h (cover), returned as a JPEG data URL
+function loadImage(file, w, h){
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const k = Math.max(w / img.width, h / img.height), sw = w / k, sh = h / k;
+      c.getContext('2d').drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, w, h);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => rej(); img.src = url;
+  });
 }
-function pickAvatar(){ $('#av-file').value = ''; $('#av-file').click(); }
-$('#av-file').addEventListener('change', e => {
+let imgTarget = null;
+function pickImage(target){ imgTarget = target; $('#av-file').value = ''; $('#av-file').click(); }
+const pickAvatar = () => pickImage('avatar');
+$('#av-file').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
-  const img = new Image(), url = URL.createObjectURL(f);
-  img.onload = () => {
-    const c = document.createElement('canvas'), n = 192; c.width = c.height = n;
-    const k = Math.min(img.width, img.height), g = c.getContext('2d');
-    g.drawImage(img, (img.width - k) / 2, (img.height - k) / 2, k, k, 0, 0, n, n);
-    S.profile.avatar = c.toDataURL('image/jpeg', 0.85); URL.revokeObjectURL(url);
-    try { save(); } catch { delete S.profile.avatar; toast('That picture is too big to save.', 'err'); return; }
-    paintAvatars(); renderProfile(); renderHome(); toast('Profile picture updated.', 'ok');
-  };
-  img.onerror = () => toast('Couldn’t read that image.', 'err');
-  img.src = url;
+  try {
+    const data = imgTarget === 'banner' ? await loadImage(f, 1200, 400) : await loadImage(f, 240, 240);
+    if (DRAFT && $('#pe')){ DRAFT[imgTarget] = data; paintEdit(); return; }
+    DRAFT = null;
+    const old = S.profile[imgTarget]; S.profile[imgTarget] = data;
+    try { save(); } catch { S.profile[imgTarget] = old; toast('That picture is too big to save.', 'err'); return; }
+    paintAvatars(); renderProfile(); renderHome(); toast(imgTarget === 'banner' ? 'Banner updated.' : 'Profile picture updated.', 'ok');
+  } catch { toast('Couldn’t read that image.', 'err'); }
 });
 const ICO = {
-  edit: '<path d="M4 20l4-1 10-10-3-3L5 16z"/>', cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   journal: '<path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M8 7h6M8 11h6"/>',
   league: '<path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
   bell: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>', leaf: '<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19 13 11"/>',
   moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>', key: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
-  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
-  reset: '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>', replay: '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="m10 9 5 3-5 3z"/>'};
+  share: '<path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
+  reset: '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>', replay: '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="m10 9 5 3-5 3z"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  pin: '<path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'};
 const ic = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>`;
+// Achievements shown in the Badges tab
+function achievements(){
+  const closed = S.history.filter(h => h.pnl != null), wins = closed.filter(h => h.pnl > 0).length, noted = closed.filter(h => h.j).length;
+  return [
+    ['⛵', 'Set sail', 'Make your first trade', S.history.length > 0],
+    ['🏁', 'First win', 'Close a trade in profit', wins > 0],
+    ['🔟', 'Ten down', 'Close 10 trades', closed.length >= 10],
+    ['🛡️', 'Safety first', 'Open a trade with a stop loss', S.history.some(h => h.type === 'perp' && h.act === 'sl') || (S.daily && (S.daily.c.sl || 0) > 0)],
+    ['📓', 'Self-aware', 'Journal 5 trades', noted >= 5],
+    ['🏆', 'League player', 'Add a friend to your league', S.league.length > 0],
+    ['🥉', 'On a roll', '3-day streak', S.badges.includes(3)],
+    ['🥈', 'Committed', '7-day streak', S.badges.includes(7)],
+    ['🥇', 'Unstoppable', '30-day streak', S.badges.includes(30)],
+    ['📈', 'In the green', 'Account up 5%', equity() >= START_CASH * 1.05]];
+}
+let prTab = 'trades';
 function profileHTML(){
-  const pr = S.profile, closed = S.history.filter(h => h.pnl != null), wins = closed.filter(h => h.pnl > 0).length, eq = equity(), pnl = eq - START_CASH;
-  const row = (k, icon, label, right = '<span class="chev">›</span>') => `<button class="pr-row" data-pr-act="${k}"><span class="pr-ic">${ic(icon)}</span><span class="pr-l">${label}</span>${right}</button>`;
-  const sw = on => `<span class="pr-sw${on ? ' on' : ''}"><i></i></span>`;
-  return `<div class="pr">
-    <h1 class="pr-title">Profile</h1>
-    <div class="pr-card">
-      <div class="pr-top"><button class="pr-av" data-pr-act="avatar" title="Change picture">${avatarHTML()}<span class="pr-cam">${ic('cam')}</span></button>
-        <button class="pr-name" data-pr-act="edit"><b>${esc(pr.handle)}</b><small>${esc(pr.name)}</small></button><span class="chev">›</span></div>
-      <div class="pr-stats"><div><b class="num">${closed.length}</b><span>Trades</span></div><div><b class="num">${closed.length ? Math.round(wins / closed.length * 100) + '%' : '—'}</b><span>Win rate</span></div><div><b class="num">${streakNow()}</b><span>Day streak</span></div></div>
+  const pr = S.profile, closed = S.history.filter(h => h.pnl != null), wins = closed.filter(h => h.pnl > 0).length;
+  const lg = [...S.league, {...myStats(), me: true}].map(x => ({...x, s: lgScore(x)})).sort((a, b) => b.s - a.s), rank = lg.findIndex(x => x.me) + 1;
+  const got = achievements().filter(a => a[3]);
+  const joined = new Date(pr.joined).toLocaleDateString('en-GB', {month: 'long', year: 'numeric'});
+  const link = pr.link ? pr.link.replace(/^https?:\/\//, '').replace(/\/$/, '') : '';
+  const post = h => `<div class="px-post"><span class="px-pav">${avatarHTML()}</span><div class="px-pb">
+      <div class="px-ph"><b>${esc(pr.name)}</b><span>@${esc(pr.handle)} · ${fmtTime(h.ts)}</span></div>
+      <p>${h.type === 'perp' ? `${ACT_LABEL[h.act] === 'Close' ? 'Closed' : ACT_LABEL[h.act]} <b>${base(h.sym)} ${h.pside} ${h.lev}x</b>` : `Sold <b>${fmtQ(h.qty)} ${base(h.sym)}</b>`} at $${fmtP(h.price)}</p>
+      <div class="px-pnl num ${cls(h.pnl)}">${fmtSigned(h.pnl)}</div>
+      ${h.j ? `<div class="px-j">${MOODS[h.j.m][0]} ${MOODS[h.j.m][1]}${h.j.r.length ? ' · ' + h.j.r.map(esc).join(', ') : ''}</div>` : ''}</div></div>`;
+  let body = '';
+  if (prTab === 'trades') body = closed.length ? closed.slice(0, 40).map(post).join('') : `<div class="px-empty"><b>No trades yet</b><span>Your closed trades show up here, like posts.</span></div>`;
+  else if (prTab === 'journal'){ const j = closed.filter(h => h.j); body = j.length ? j.slice(0, 40).map(post).join('') : `<div class="px-empty"><b>Your journal is empty</b><span>After a trade, tap how it felt. It lands here.</span></div>`; }
+  else body = `<div class="px-badges">${achievements().map(([e, n, d, ok]) => `<div class="px-badge${ok ? ' got' : ''}"><span>${e}</span><b>${n}</b><small>${d}</small></div>`).join('')}</div>`;
+  return `<div class="px">
+    <div class="px-banner" style="${bannerCSS()}"><div class="px-top"><button class="px-rb" data-pr-act="settings" aria-label="Settings">${ic('gear')}</button></div></div>
+    <div class="px-head">
+      <button class="px-av" data-pr-act="avatar" aria-label="Change profile picture">${avatarHTML()}</button>
+      <h2 class="px-name">${esc(pr.name)}${got.length ? `<span class="px-flair" title="${got.length} badges">${got.at(-1)[0]}</span>` : ''}</h2>
+      <div class="px-handle">@${esc(pr.handle)}</div>
+      <p class="px-bio${pr.bio ? '' : ' muted'}">${pr.bio ? esc(pr.bio) : 'No bio yet'}</p>
+      <div class="px-meta">${pr.loc ? `<span>${ic('pin')}${esc(pr.loc)}</span>` : ''}${link ? `<a href="${esc(/^https?:/.test(pr.link) ? pr.link : 'https://' + pr.link)}" target="_blank" rel="noopener noreferrer">${ic('link')}${esc(link)}</a>` : ''}<span>${ic('cal')}Joined ${joined}</span></div>
+      <div class="px-stats"><span><b class="num">${closed.length}</b> Trades</span><span><b class="num">${closed.length ? Math.round(wins / closed.length * 100) + '%' : '—'}</b> Win rate</span><span><b class="num">${streakNow()}</b> 🔥 Streak</span><span><b class="num">#${rank}</b> League</span></div>
+      ${pr.coins.length ? `<div class="px-coins">${pr.coins.map(a => `<button data-pr-coin="${esc(a)}">${coinHTML(a)}<span>${esc(a)}</span></button>`).join('')}</div>` : ''}
+      <div class="px-btns"><button data-pr-act="share">Share Profile</button><button data-pr-act="edit">Edit Profile</button></div>
     </div>
-    <div class="pr-plan"><div><b>Paper</b><span class="pr-badge">Your account</span></div><p>Trade live markets with $10,000 of virtual money.</p><p class="num ${cls(pnl)}">${fmtUSD(eq)} · ${fmtSigned(pnl)} all time</p></div>
-    <div class="pr-group">
-      ${row('journal', 'journal', 'Journal')}
-      ${row('league', 'league', 'League')}
-      ${row('alerts', 'bell', 'Alerts', `${S.alerts.filter(a => a.status === 'active').length + S.smart.filter(a => a.status === 'active').length ? '<span class="dot"></span>' : ''}<span class="chev">›</span>`)}
-      ${row('replay', 'replay', 'Practise in Replay')}
-    </div>
-    <div class="pr-group">
-      ${row('calm', 'leaf', 'Calm mode', sw(S.calm))}
-      ${row('theme', 'moon', 'Dark mode', sw(S.theme !== 'light'))}
-      ${row('help', 'key', 'Keyboard shortcuts')}
-      ${row('invite', 'share', 'Invite a friend')}
-    </div>
-    <div class="pr-group">${row('reset', 'reset', '<span class="down">Reset paper account</span>', '')}</div>
-    <p class="pr-foot">Caravel · paper trading with live Binance prices · not financial advice</p>
+    <div class="px-tabs">${[['trades', 'Trades'], ['journal', 'Journal'], ['badges', 'Badges']].map(([k, n]) => `<button data-pr-tab="${k}"${prTab === k ? ' class="on"' : ''}>${n}</button>`).join('')}</div>
+    <div class="px-body">${body}</div>
   </div>`;
 }
 function renderProfile(){
-  const m = document.querySelector('.modal .pr');
+  const m = document.querySelector('.modal .px');
   if (m){ m.outerHTML = profileHTML(); return; }
   if (isMobile()) $('#profile').innerHTML = profileHTML();
 }
+/* Edit Profile sheet */
+let DRAFT = null;
 function editProfile(){
-  const n = prompt('Your name', S.profile.name); if (n == null) return;
-  const h = prompt('Your @handle', S.profile.handle); if (h == null) return;
-  S.profile.name = n.trim().slice(0, 30) || 'Trader'; S.profile.handle = h.replace(/[^\w.]/g, '').slice(0, 20) || 'caravel'; save();
-  paintAvatars(); renderProfile(); renderHome();
+  DRAFT = JSON.parse(JSON.stringify(S.profile));
+  openModal(`<header><button class="px-link" data-close>Cancel</button><h2>Edit profile</h2><button class="px-save" id="pe-save">Save</button></header><div class="mbody pe" id="pe"></div>`, bg => {
+    bg.addEventListener('click', onEditClick);
+    bg.addEventListener('input', e => { const k = e.target.dataset.pe; if (k){ DRAFT[k] = e.target.value; if (k === 'bio') $('#pe-n').textContent = 160 - e.target.value.length; } });
+    $('#pe-save').onclick = saveProfile;
+  });
+  paintEdit();
+}
+function paintEdit(){
+  const el = $('#pe'); if (!el) return;
+  const d = DRAFT, ini = (d.name.trim()[0] || 'C').toUpperCase();
+  el.innerHTML = `<div class="pe-banner" style="${bannerCSS(d)}"><button class="pe-cam" data-pe-act="banner" aria-label="Change banner">${ic('cam')}</button>${d.banner ? '<button class="pe-cam pe-x" data-pe-act="nobanner" aria-label="Remove banner">×</button>' : ''}</div>
+    <div class="pe-av"><button data-pe-act="avatar" aria-label="Change photo">${d.avatar ? `<img class="av-img" src="${d.avatar}" alt="">` : `<span class="av-ini">${esc(ini)}</span>`}<span class="pe-cam">${ic('cam')}</span></button>${d.avatar ? '<button class="px-link" data-pe-act="noavatar">Remove photo</button>' : ''}</div>
+    <div class="pe-sec"><small>Banner style</small><div class="pe-sw">${Object.entries(BANNERS).map(([k, v]) => `<button data-pe-ban="${k}" class="${!d.banner && d.bannerStyle === k ? 'on' : ''}" style="background:${v}" aria-label="${k}"></button>`).join('')}</div></div>
+    <label class="pe-f"><span>Name</span><input data-pe="name" maxlength="30" value="${esc(d.name)}"></label>
+    <label class="pe-f"><span>Handle</span><div class="pe-at">@<input data-pe="handle" maxlength="20" value="${esc(d.handle)}"></div></label>
+    <label class="pe-f"><span>Bio <em id="pe-n">${160 - d.bio.length}</em></span><textarea data-pe="bio" maxlength="160" rows="3" placeholder="What kind of trader are you?">${esc(d.bio)}</textarea></label>
+    <label class="pe-f"><span>Location</span><input data-pe="loc" maxlength="30" value="${esc(d.loc)}" placeholder="Lisbon, Portugal"></label>
+    <label class="pe-f"><span>Website</span><input data-pe="link" maxlength="60" value="${esc(d.link)}" placeholder="instagram.com/you" inputmode="url"></label>
+    <label class="pe-f"><span>Favourite coins</span><input data-pe="coinsTxt" value="${esc(d.coinsTxt ?? d.coins.join(', '))}" placeholder="BTC, ETH, SOL"></label>
+    <div class="pe-sec"><small>Accent colour</small><div class="pe-acc">${Object.entries(ACCENTS).map(([k, [a, , n]]) => `<button data-pe-acc="${k}" class="${d.accent === k ? 'on' : ''}" style="--c:${a}"><i></i><span>${n}</span></button>`).join('')}</div></div>`;
+}
+function onEditClick(e){
+  const b = e.target.closest('[data-pe-act]');
+  if (b){ const k = b.dataset.peAct;
+    if (k === 'banner' || k === 'avatar') return pickImage(k);
+    if (k === 'nobanner'){ DRAFT.banner = null; return paintEdit(); }
+    if (k === 'noavatar'){ DRAFT.avatar = null; return paintEdit(); } }
+  const bn = e.target.closest('[data-pe-ban]'); if (bn){ DRAFT.bannerStyle = bn.dataset.peBan; DRAFT.banner = null; return paintEdit(); }
+  const ac = e.target.closest('[data-pe-acc]'); if (ac){ DRAFT.accent = ac.dataset.peAcc; return paintEdit(); }
+}
+function saveProfile(){
+  const d = DRAFT, old = S.profile;
+  d.name = (d.name || '').trim().slice(0, 30) || 'Trader';
+  d.handle = (d.handle || '').replace(/[^\w.]/g, '').slice(0, 20) || 'caravel';
+  d.bio = (d.bio || '').trim().slice(0, 160); d.loc = (d.loc || '').trim(); d.link = (d.link || '').trim();
+  if (d.coinsTxt != null){ d.coins = [...new Set(d.coinsTxt.toUpperCase().split(/[\s,]+/).map(x => x.replace(/USDT$/, '')).filter(x => /^[A-Z0-9]{2,10}$/.test(x)))].slice(0, 6); delete d.coinsTxt; }
+  S.profile = d;
+  try { save(); } catch { S.profile = old; toast('Those pictures are too big to save. Try smaller ones.', 'err'); return; }
+  DRAFT = null; closeModal(); applyAccent(); paintAvatars(); renderHome();
+  if (isMobile()) renderProfile(); else openProfile();
+  toast('Profile saved.', 'ok');
+}
+/* Settings sheet (behind the gear) */
+function openSettings(){
+  const row = (k, icon, label, right = '<span class="chev">›</span>') => `<button class="pr-row" data-pr-act="${k}"><span class="pr-ic">${ic(icon)}</span><span class="pr-l">${label}</span>${right}</button>`;
+  const sw = on => `<span class="pr-sw${on ? ' on' : ''}"><i></i></span>`;
+  openModal(`<header><h2>Settings</h2><button class="x-btn" data-close aria-label="Close">×</button></header><div class="mbody pr-modal"><div class="pr" id="pr-set">
+    <div class="pr-group">${row('journal', 'journal', 'Journal')}${row('league', 'league', 'League')}${row('alerts', 'bell', 'Alerts')}${row('replay', 'replay', 'Practise in Replay')}</div>
+    <div class="pr-group">${row('calm', 'leaf', 'Calm mode', sw(S.calm))}${row('theme', 'moon', 'Dark mode', sw(S.theme !== 'light'))}${row('help', 'key', 'Keyboard shortcuts')}</div>
+    <div class="pr-group">${row('reset', 'reset', '<span class="down">Reset paper account</span>', '')}</div>
+    <p class="pr-foot">Caravel · live Binance prices · not financial advice</p></div></div>`, bg => bg.addEventListener('click', onProfileClick));
+}
+async function shareProfile(){
+  const pr = S.profile, closed = S.history.filter(h => h.pnl != null), wins = closed.filter(h => h.pnl > 0).length;
+  const txt = `${pr.name} (@${pr.handle}) on Caravel ⛵\n${pr.bio ? pr.bio + '\n' : ''}${closed.length} trades · ${closed.length ? Math.round(wins / closed.length * 100) : 0}% win rate · ${streakNow()}🔥 streak\nJoin my league with this code: ${lgCode()}\n${location.origin}`;
+  if (navigator.share && isMobile()){ try { await navigator.share({title: 'My Caravel profile', text: txt}); } catch {} return; }
+  try { await navigator.clipboard.writeText(txt); toast('Profile copied. Paste it anywhere to share.', 'ok'); } catch { prompt('Copy your profile:', txt); }
 }
 function onProfileClick(e){
+  const t = e.target.closest('[data-pr-tab]'); if (t){ prTab = t.dataset.prTab; renderProfile(); return; }
+  const c = e.target.closest('[data-pr-coin]'); if (c){ closeModal(); selectSymbol(c.dataset.prCoin + 'USDT'); if (isMobile()) setMTab('chart'); return; }
   const a = e.target.closest('[data-pr-act]'); if (!a) return;
   const k = a.dataset.prAct;
-  if (k === 'avatar') return pickAvatar();
+  if (k === 'avatar') return pickImage('avatar');
   if (k === 'edit') return editProfile();
-  if (k === 'calm'){ S.calm = !S.calm; save(); applyCalm(); renderProfile(); return; }
-  if (k === 'theme'){ $('#theme').click(); setTimeout(renderProfile, 50); return; }
+  if (k === 'share') return shareProfile();
+  if (k === 'settings') return openSettings();
+  if (k === 'calm'){ S.calm = !S.calm; save(); applyCalm(); a.querySelector('.pr-sw').classList.toggle('on', S.calm); return; }
+  if (k === 'theme'){ $('#theme').click(); a.querySelector('.pr-sw').classList.toggle('on', S.theme !== 'light'); return; }
   if (k === 'reset'){ closeModal(); $('#reset').click(); return; }
   if (k === 'help'){ closeModal(); return openHelp(); }
   closeModal();
-  if (k === 'invite' || k === 'league'){ setBTab('league'); if (isMobile()) setMTab('port'); if (k === 'invite') setTimeout(() => $('#lg-copy') && $('#lg-copy').click(), 120); return; }
-  if (k === 'journal' || k === 'alerts'){ setBTab(k); if (isMobile()) setMTab('port'); return; }
+  if (k === 'league' || k === 'journal' || k === 'alerts'){ setBTab(k); if (isMobile()) setMTab('port'); return; }
   if (k === 'replay'){ if (isMobile()) setMTab('chart'); setTimeout(startReplay, 80); }
 }
 $('#profile').addEventListener('click', onProfileClick);
-function openProfile(){ openModal(`<header><h2>Profile</h2><button class="x-btn" data-close aria-label="Close">×</button></header><div class="mbody pr-modal">${profileHTML()}</div>`, bg => bg.addEventListener('click', onProfileClick)); }
+function openProfile(){ openModal(`<header><h2>Profile</h2><button class="x-btn" data-close aria-label="Close">×</button></header><div class="mbody px-modal">${profileHTML()}</div>`, bg => bg.addEventListener('click', onProfileClick)); }
 $('#hdr-av').onclick = openProfile;
+applyAccent();
 
 /* ---------------- Mini ticker above the tab bar (phone) ---------------- */
 let tickSpark = {s: '', d: null};
