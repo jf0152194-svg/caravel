@@ -231,8 +231,8 @@ try { S = Object.assign(defaultState(), JSON.parse(localStorage.getItem(STORE) |
   if (!S.holdings || typeof S.holdings !== 'object') S.holdings = {};
   if (!S.notes || typeof S.notes !== 'object' || Array.isArray(S.notes)) S.notes = {};
   if (!S.mini || typeof S.mini !== 'object') S.mini = defaultState().mini;
-  if (!['1H', '1D', '1W', '1M', '1Y'].includes(S.range)) S.range = '1D';
-  if (!['1D', '1W', '1M', 'All'].includes(S.pnlRange)) S.pnlRange = '1D';
+  if (!['Live', '1H', '1D', '1W', '1M', '1Y'].includes(S.range)) S.range = '1D';
+  if (!['Live', '1D', '1W', '1M', 'All'].includes(S.pnlRange)) S.pnlRange = '1D';
   if (!S.watch.length) S.watch = [...DEFAULT_WATCH];
   S.orders = S.orders.filter(o => !o.oco); // spot TP / SL was removed (perps only)
   // positions on the same coin and side used to stay separate: join them
@@ -355,8 +355,8 @@ async function loadGTicker(s){
   if (fresh){ saveGSrc(); mKey = ''; syncStream(); }
 }
 // Candles in Binance's shape [openTimeMs, open, high, low, close, volume], from whichever source has the coin
-const GIV = {'1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '4h': '4h', '1d': '1d', '1w': '7d'};
-const IVSEC = {'1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800};
+const GIV = {'1s': '10s', '1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '4h': '4h', '1d': '1d', '1w': '7d'};
+const IVSEC = {'1s': 10, '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800};
 async function klines(sym, iv, limit, endTime){
   if (!isG(sym)) return api(`/api/v3/klines?symbol=${sym}&interval=${iv}&limit=${limit}${endTime ? '&endTime=' + endTime : ''}`);
   let q = `currency_pair=${gp(sym)}&interval=${GIV[iv] || iv}`;
@@ -799,8 +799,21 @@ function sparkSVG(vals, {w = 400, h = 130, pad = 12, color = ACC, area = true, i
   return {svg: `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".22"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>${area ? `<path d="${d}L${w} ${h}L0 ${h}Z" fill="url(#${id})"/>` : ''}<path d="${d}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>`,
     x: last[0] / w * 100, y: last[1] / h * 100, ys: pts.map(p => [p[0] / w * 100, p[1] / h * 100])};
 }
-const SPANS = {'1D': 86400000, '1W': 604800000, '1M': 2592000000, All: Infinity};
+const SPANS = {Live: 300000, '1D': 86400000, '1W': 604800000, '1M': 2592000000, All: Infinity};
+/* Live: equity sampled every second in memory (last 5 minutes), not saved */
+const LIVE_EQ = [];
+setInterval(() => {
+  if (document.hidden || !pricesReady()) return;
+  const now = Date.now(); LIVE_EQ.push([now, equity()]);
+  while (LIVE_EQ.length && now - LIVE_EQ[0][0] > SPANS.Live) LIVE_EQ.shift();
+  if (S.pnlRange === 'Live' && TAB === 'home' && !LAYERS.length) dirty();
+}, 1000);
 function eqSeries(range){
+  if (range === 'Live'){
+    const now = Date.now(), pts = LIVE_EQ.map(p => [p[0], p[1]]);
+    if (pricesReady()) pts.push([now, equity()]); else if (!pts.length) pts.push([now, START_CASH]);
+    return {vals: pts.map(p => p[1]), pts, startV: pts[0][1]};
+  }
   const now = Date.now(), span = SPANS[range] || SPANS['1D'];
   const pts = S.eqHist.filter(([t]) => now - t <= span).map(p => [p[0], p[1]]);
   if (pricesReady()) pts.push([now, equity()]);
@@ -912,7 +925,7 @@ function renderHome(v){
   const sp = sparkSVG(pts.map(p => p[1]), {id: 'hg'});
   HOME_SER = {pts, startV, rlabel: null, ys: sp.ys};
   const holds = Object.entries(S.holdings).map(([a, h]) => ({a, h, v: h.qty * (priceOf(a + 'USDT') ?? h.cost / h.qty)})).sort((x, y) => y.v - x.v);
-  const rlabel = {'1D': 'today', '1W': 'this week', '1M': 'this month', All: 'all time'}[S.pnlRange];
+  const rlabel = {Live: 'past 5 min', '1D': 'today', '1W': 'this week', '1M': 'this month', All: 'all time'}[S.pnlRange];
   const pv = perpValue(), pu = S.positions.reduce((s, p) => s + posUpnl(p), 0);
   const sent = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT'].map(s => { loadSentiment(s); return sentiCard(s); }).join('');
   const hide = S.look.hide, blocks = {
@@ -939,7 +952,7 @@ function renderHome(v){
       <div class="chg num">${hide ? '' : `<span class="${cls(chg)}">${fmtSigned(chg)}</span>`}<span class="pill ${cls(chg)}">${fmtPct(pct)}</span><span class="muted" style="font-weight:500">${rlabel}</span></div>
     </div>
     <div class="spark" id="spark">${sp.svg}<b class="sc-line"></b><i style="left:calc(${sp.x}% - 4.5px);top:calc(${sp.y}% - 4.5px)"></i></div>
-    <div class="ranges">${Object.keys(SPANS).map(r => `<button data-prange="${r}" class="${r === S.pnlRange ? 'on' : ''}">${r}</button>`).join('')}</div>
+    <div class="ranges">${Object.keys(SPANS).map(r => `<button data-prange="${r}" class="${r === S.pnlRange ? 'on' : ''}${r === 'Live' ? ' live' : ''}">${r === 'Live' ? '<i class="ldot"></i>' : ''}${r}</button>`).join('')}</div>
     ${S.look.home.filter(([, on]) => on).map(([k]) => blocks[k] ? blocks[k]() : '').join('\n')}
     <button class="pillbtn home-edit" data-look-home>Edit Home</button>
     <p class="pr-foot" style="margin-top:22px">Paper money only. Prices live from Binance.</p>`;
@@ -969,7 +982,7 @@ let HOME_SER = null, SCRUB = false;
     const [t, v] = H.pts[k], [x, y] = H.ys[k], chg = v - H.startV, pct = H.startV ? chg / H.startV * 100 : 0;
     const hero = $('#v-home .hero');
     if (!S.look.hide) hero.querySelector('.bal').innerHTML = balParts(v);
-    hero.querySelector('.chg').innerHTML = `<span class="${cls(chg)}">${fmtSigned(chg)}</span><span class="pill ${cls(chg)}">${fmtPct(pct)}</span><span class="muted" style="font-weight:500">${k === n - 1 ? 'now' : new Date(t).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}</span>`;
+    hero.querySelector('.chg').innerHTML = `<span class="${cls(chg)}">${fmtSigned(chg)}</span><span class="pill ${cls(chg)}">${fmtPct(pct)}</span><span class="muted" style="font-weight:500">${k === n - 1 ? 'now' : (S.pnlRange === 'Live' ? new Date(t).toLocaleTimeString('en-GB') : new Date(t).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}))}</span>`;
     sp.querySelector('i').style.cssText = `left:calc(${x}% - 4.5px);top:calc(${y}% - 4.5px)`;
     const ln = sp.querySelector('.sc-line'); ln.style.left = x + '%'; ln.style.opacity = 1;
     if (k !== at.k){ at.k = k; haptic(3); }
@@ -1086,6 +1099,8 @@ function renderProfile(v){
     tab = all.length ? all.map(n => `<button class="note" data-coin="${n.s}" style="display:block;width:100%;text-align:left"><div class="meta">${coinHTML(base(n.s), true)}<b style="color:var(--text)">${esc(base(n.s))}</b> · ${fmtTime(n.ts)}</div><p>${esc(n.t)}</p></button>`).join('')
       : '<div class="empty"><b>No notes yet</b>Add a note on any coin page to remember why you traded.</div>';
   }
+  const pb = document.getElementById('pbg'), pcss = bannerCSS();
+  if (pb && pb.dataset.css !== pcss){ pb.dataset.css = pcss; pb.setAttribute('style', pcss); }  // the page behind the profile: the banner, blurred
   v.innerHTML = `<div class="px"><div class="px-banner${S.look.banLive && !pr.banner ? ' live' : ''}" style="${bannerCSS()}">${S.look.banLive && !pr.banner ? '<i></i><i></i>' : ''}</div>
     <div class="px-head">
       <div class="px-row1"><button class="px-av" data-pedit aria-label="Edit profile">${avatarHTML()}</button>
@@ -1418,8 +1433,8 @@ const openPro = sym => { S.symbol = sym || S.symbol || 'BTCUSDT'; if (isG(S.symb
 /* =====================================================================
    Coin page, perp page, keypad trade sheets, share card, search, onboarding
    ===================================================================== */
-const RANGES = {'1H': ['1m', 60], '1D': ['5m', 288], '1W': ['1h', 168], '1M': ['4h', 180], '1Y': ['1d', 365]};
-const RANGE_WORD = {'1H': 'past hour', '1D': 'today', '1W': 'past week', '1M': 'past month', '1Y': 'past year'};
+const RANGES = {Live: ['1s', 300], '1H': ['1m', 60], '1D': ['5m', 288], '1W': ['1h', 168], '1M': ['4h', 180], '1Y': ['1d', 365]};
+const RANGE_WORD = {Live: 'past 5 min', '1H': 'past hour', '1D': 'today', '1W': 'past week', '1M': 'past month', '1Y': 'past year'};
 
 /* ---------- Chart (lightweight-charts) ---------- */
 function makeChart(box, msg, sym, onRange){
@@ -1504,9 +1519,10 @@ function makeChart(box, msg, sym, onRange){
   ch.timeScale().subscribeVisibleLogicalRangeChange(r => { if (r && r.from < 8) loadOlder(); });
   async function load(range){
     const [i, n] = RANGES[range] || RANGES['1D'], my = ++gen; iv = i; noMore = false; older = false;
+    ch.applyOptions({timeScale: {secondsVisible: i === '1s'}});
     msg.textContent = 'Loading chart…'; msg.hidden = false;
     try {
-      const k = await klines(sym, i, n);
+      const k = await klines(sym, i, isG(sym) && i === '1s' ? 30 : n);  // Gate's smallest bar is 10s
       if (my !== gen) return;
       data = k.map(toBar);
       msg.hidden = true; paint(true); onRange && onRange(data);
@@ -1620,7 +1636,7 @@ function marketTop(sym, perp){
     <button class="ib" data-mk="more" aria-label="More">${ICON.more}</button></div>
     <div id="mk-px"><div class="big-price num">${priceOf(sym) ? '$' + fmtP(priceOf(sym)) : '$—'}</div><div class="chg num" style="font-weight:600;margin-top:2px">&nbsp;</div></div>
     <div class="chart-box"><div class="ch"></div><div class="chart-msg">Loading chart…</div></div>
-    <div class="ch-bar">${Object.keys(RANGES).map(r => `<button data-rg="${r}" class="${r === S.range ? 'on' : ''}">${r}</button>`).join('')}<span class="sp"></span><button class="ico" data-mk="ctype" aria-label="Line or candles">${S.ctype === 'candles' ? ICON.line : ICON.candle}</button></div>
+    <div class="ch-bar">${Object.keys(RANGES).map(r => `<button data-rg="${r}" class="${r === S.range ? 'on' : ''}${r === 'Live' ? ' live' : ''}">${r === 'Live' ? '<i class="ldot"></i>' : ''}${r}</button>`).join('')}<span class="sp"></span><button class="ico" data-mk="ctype" aria-label="Line or candles">${S.ctype === 'candles' ? ICON.line : ICON.candle}</button></div>
     <p class="chart-hint">Pinch to zoom · swipe sideways to go back · drag the price scale to stretch · hold to read a price</p>`;
 }
 function wireMarket(w, L, sym, perp, paintLive){
