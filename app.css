@@ -631,3 +631,12 @@ body.dense .view .h2{margin:18px 0 8px;font-size:20px}
 .dr-brand{display:flex;align-items:center;gap:10px;margin:0 4px 14px}
 .dr-brand .mark{width:30px;height:30px;border-radius:8px}
 .dr-brand span{font-weight:700;font-size:20px;letter-spacing:-.045em}
+
+/* Profile: the background is your own banner, blurred and dark; the banner dissolves into it */
+#pbg{position:absolute;inset:-60px;z-index:0;pointer-events:none;opacity:0;transition:opacity .35s var(--ease);
+  filter:blur(40px) brightness(.32) saturate(1.4);background-position:center!important;background-size:cover!important}
+#bgfx{transition:opacity .35s var(--ease)}
+body.tab-profile #pbg{opacity:1}
+body.tab-profile #bgfx{opacity:0}
+.px-banner{-webkit-mask-image:linear-gradient(#000 45%,transparent);mask-image:linear-gradient(#000 45%,transparent)}
+.px-banner::after{display:none}

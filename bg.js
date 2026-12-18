@@ -189,7 +189,7 @@
   let cv = null, g = null, cur = null, st = {}, acc = {r: 239, g: 196, b: 88}, raf = 0, last = 0, t0 = performance.now(), W = 0, H = 0, still = false;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const A = () => ({...acc, rgba: a => `rgba(${acc.r},${acc.g},${acc.b},${Math.max(0, a)})`});
-  const paused = () => document.hidden || document.body.classList.contains('layer-open') || document.body.classList.contains('drawer-open');
+  const paused = () => document.hidden || ['layer-open', 'drawer-open', 'tab-profile'].some(c => document.body.classList.contains(c));
   function size(){
     if (!cv) return; const r = cv.parentNode.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
     W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); g.setTransform(d, 0, 0, d, 0, 0); frame(true);

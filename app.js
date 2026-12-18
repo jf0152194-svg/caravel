@@ -1086,6 +1086,8 @@ function renderProfile(v){
     tab = all.length ? all.map(n => `<button class="note" data-coin="${n.s}" style="display:block;width:100%;text-align:left"><div class="meta">${coinHTML(base(n.s), true)}<b style="color:var(--text)">${esc(base(n.s))}</b> · ${fmtTime(n.ts)}</div><p>${esc(n.t)}</p></button>`).join('')
       : '<div class="empty"><b>No notes yet</b>Add a note on any coin page to remember why you traded.</div>';
   }
+  const pb = document.getElementById('pbg'), pcss = bannerCSS();
+  if (pb && pb.dataset.css !== pcss){ pb.dataset.css = pcss; pb.setAttribute('style', pcss); }  // the page behind the profile: the banner, blurred
   v.innerHTML = `<div class="px"><div class="px-banner${S.look.banLive && !pr.banner ? ' live' : ''}" style="${bannerCSS()}">${S.look.banLive && !pr.banner ? '<i></i><i></i>' : ''}</div>
     <div class="px-head">
       <div class="px-row1"><button class="px-av" data-pedit aria-label="Edit profile">${avatarHTML()}</button>
