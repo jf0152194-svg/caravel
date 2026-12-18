@@ -2,7 +2,7 @@
    CARAVEL — paper trading on live crypto prices
    Fleet × Meridian redesign (Dec 2026): phone-first, liquid glass dock,
    swipe-open side drawer, Home · Perps · League · Profile.
-   Live data: Binance public REST + WebSocket. Account: localStorage "nova.v1"
+   Live data: Binance public REST + WebSocket; coins Binance doesn't list come from Gate.io's public API. Account: localStorage "nova.v1"
    (same key and shape as before, so saved accounts and cloud sync carry over).
    ===================================================================== */
 'use strict';
@@ -13,6 +13,9 @@ const NAMES = {BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',BNB:'BNB',XRP:'XRP',ADA
 const REST = ['https://api.binance.com','https://data-api.binance.vision'];
 const WSS = ['wss://stream.binance.com:9443','wss://data-stream.binance.vision'];
 const FAPI = 'https://fapi.binance.com';
+// Second source for the coins Binance doesn't list (public API, no key, allows browser calls)
+const GATE = 'https://api.gateio.ws/api/v4', GWS = 'wss://api.gateio.ws/ws/v4/';
+const GMIN_VOL = 1e4;      // skip Gate.io coins that trade less than $10k a day: their prices aren't reliable
 // Coins you can trade with leverage here, and the most leverage each allows
 const PERPS = ['BTC','ETH','SOL','XRP','DOGE','BNB','SUI','ADA','LINK','AVAX','LTC','TON','PEPE','NEAR','APT','ARB','OP','WIF','DOT','TRX','ENA','AAVE'];
 const LEVCAP = {BTC:40, ETH:25, SOL:20, XRP:20, DOGE:20, BNB:20};
@@ -37,7 +40,7 @@ const fmtTime = ts => new Date(ts).toLocaleString('en-GB', {day: '2-digit', mont
 const fmtDay = ts => new Date(ts).toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
 const cls = v => v >= 0 ? 'up' : 'down';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const nameOf = a => NAMES[a] || a;
+const nameOf = a => NAMES[a] || GMETA.n[a] || a;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const T = ms => Math.floor(ms / 1000) - new Date(ms).getTimezoneOffset() * 60;  // chart shows local time
 const ICON = {
@@ -208,26 +211,95 @@ function setTick(sym, last, open, high, low, qv){
   t.last = last; if (open) t.open = open; if (high) t.high = high; if (low) t.low = low; if (qv) t.qv = qv;
   t.chg = t.open ? (t.last / t.open - 1) * 100 : 0;
 }
+/* ---- Gate.io: the coins Binance doesn't list ---- */
+const SRC = {};            // 'KASUSDT' -> 'g' when the coin's data comes from Gate.io (else Binance)
+const isG = s => SRC[s] === 'g';
+const gp = s => base(s) + '_USDT';
+const gsym = p => p.slice(0, -5) + 'USDT';
+const GSRC_KEY = 'caravel.gsrc', GMETA_KEY = 'caravel.gmeta';
+try { for (const s of JSON.parse(localStorage.getItem(GSRC_KEY) || '[]')) SRC[s] = 'g'; } catch {}
+const saveGSrc = () => { try { localStorage.setItem(GSRC_KEY, JSON.stringify(Object.keys(SRC).filter(isG))); } catch {} };
+// Coin names and the Gate.io listings that aren't crypto coins (tokenized stocks, indices, metals...). Refreshed weekly.
+let GMETA = {at: 0, x: [], n: {}}, GX = new Set();
+try { GMETA = Object.assign(GMETA, JSON.parse(localStorage.getItem(GMETA_KEY) || '{}')); GX = new Set(GMETA.x); } catch {}
+async function gget(path){ const r = await fetch(GATE + path); if (!r.ok){ const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; } return r.json(); }
+let gmetaP = null, gAt = 0;
+function ensureGMeta(){
+  if (Date.now() - GMETA.at < 7 * 864e5) return Promise.resolve();
+  return gmetaP || (gmetaP = gget('/spot/currencies').then(rows => {
+    const x = [], n = {};
+    for (const c of rows){
+      const a = c.currency;
+      if ((c.category && c.category.length) || c.delisted || c.trade_disabled || /\dx ?(long|short)/i.test(c.name || '')) { x.push(a); continue; }
+      if (c.name && c.name !== a && c.name.length <= 28 && /^[\x20-\x7e]+$/.test(c.name)) n[a] = c.name;
+    }
+    GMETA = {at: Date.now(), x, n}; GX = new Set(x);
+    try { localStorage.setItem(GMETA_KEY, JSON.stringify(GMETA)); } catch {}
+  }).catch(e => console.warn('gate meta', e)).finally(() => { gmetaP = null; }));
+}
+// Leveraged tokens (BTC3L, SOL5S), stablecoins and non-crypto listings are left out
+const gSkip = a => /\d[LS]$/.test(a) || /USD|^EUR/.test(a) || STABLE.test(a) || GX.has(a);
+function setGTick(s, x){
+  const last = +x.last, chg = +x.change_percentage || 0;
+  setTick(s, last, last / (1 + chg / 100), +x.high_24h, +x.low_24h, +x.quote_volume);
+}
 async function loadAll(force){
   if (ALL && !force && Date.now() - allAt < 60000) return ALL;
+  // Gate.io's list is big (2,000+ coins), so it's refreshed every 5 minutes at most; live prices come over the socket
+  const gNow = force || !gAt || Date.now() - gAt > 300000;
+  const gate = gNow ? Promise.all([gget('/spot/tickers'), GMETA.at ? null : ensureGMeta()]) : null;
+  let bOK = false;
   try {
     const rows = await api('/api/v3/ticker/24hr?type=MINI');
-    ALL = rows.filter(r => r.symbol.endsWith('USDT') && +r.quoteVolume > 0 && !STABLE.test(base(r.symbol)))
-      .map(r => { const s = r.symbol; setTick(s, +r.lastPrice, +r.openPrice, +r.highPrice, +r.lowPrice, +r.quoteVolume); return s; })
-      .sort((a, b) => tickers[b].qv - tickers[a].qv);
-    allAt = Date.now(); dirty();
+    const list = rows.filter(r => r.symbol.endsWith('USDT') && +r.quoteVolume > 0 && !STABLE.test(base(r.symbol)) && !/USD/.test(base(r.symbol)))
+      .map(r => { const s = r.symbol; delete SRC[s]; setTick(s, +r.lastPrice, +r.openPrice, +r.highPrice, +r.lowPrice, +r.quoteVolume); return s; });
+    ALL = [...list, ...(ALL || []).filter(isG)].sort((a, b) => (tickers[b]?.qv || 0) - (tickers[a]?.qv || 0));
+    allAt = Date.now(); bOK = true; dirty();
   } catch (e){ console.warn('tickers', e); }
+  if (!gate) return ALL || [];
+  try {
+    const [rows] = await gate, onB = new Set((ALL || []).filter(s => !isG(s)));
+    const add = [];
+    for (const x of rows){
+      const p = x.currency_pair; if (!p.endsWith('_USDT')) continue;
+      const s = gsym(p), a = base(s);
+      if (onB.has(s) || (!bOK && !isG(s)) || +x.quote_volume < GMIN_VOL || gSkip(a)) continue;
+      SRC[s] = 'g'; setGTick(s, x); add.push(s);
+    }
+    ALL = [...onB, ...add].sort((a, b) => (tickers[b]?.qv || 0) - (tickers[a]?.qv || 0));
+    allAt = gAt = Date.now(); saveGSrc(); dirty();
+    ensureGMeta();
+  } catch (e){ console.warn('gate tickers', e); }
   return ALL || [];
 }
+// One ticker from Gate.io; also how we find a coin that Binance doesn't know
+async function loadGTicker(s){
+  const [x] = await gget('/spot/tickers?currency_pair=' + gp(s));
+  if (!x) throw new Error('unknown');
+  const fresh = !isG(s); SRC[s] = 'g'; setGTick(s, x); dirty();
+  if (fresh){ saveGSrc(); mKey = ''; syncStream(); }
+}
+// Candles in Binance's shape [openTimeMs, open, high, low, close, volume], from whichever source has the coin
+const GIV = {'1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '4h': '4h', '1d': '1d', '1w': '7d'};
+const IVSEC = {'1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800};
+async function klines(sym, iv, limit, endTime){
+  if (!isG(sym)) return api(`/api/v3/klines?symbol=${sym}&interval=${iv}&limit=${limit}${endTime ? '&endTime=' + endTime : ''}`);
+  let q = `currency_pair=${gp(sym)}&interval=${GIV[iv] || iv}`;
+  if (endTime){ const to = Math.floor(endTime / 1000); q += `&from=${to - IVSEC[iv] * limit}&to=${to}`; } else q += `&limit=${limit}`;
+  return (await gget('/spot/candlesticks?' + q)).map(x => [x[0] * 1000, x[5], x[3], x[4], x[2], x[6]]);
+}
 async function loadTickers(syms){
-  syms = [...new Set(syms)].filter(Boolean); if (!syms.length) return;
+  syms = [...new Set(syms)].filter(Boolean);
+  for (const s of syms.filter(isG)) loadGTicker(s).catch(() => {});
+  syms = syms.filter(s => !isG(s)); if (!syms.length) return;
   try {
     const rows = await api('/api/v3/ticker/24hr?type=MINI&symbols=' + encodeURIComponent(JSON.stringify(syms)));
     for (const r of rows) setTick(r.symbol, +r.lastPrice, +r.openPrice, +r.highPrice, +r.lowPrice, +r.quoteVolume);
     dirty();
   } catch (e){
     // one unknown symbol fails the whole request: fall back to one by one
-    if (e.status === 400) for (const s of syms) api('/api/v3/ticker/24hr?type=MINI&symbol=' + s).then(r => { setTick(s, +r.lastPrice, +r.openPrice, +r.highPrice, +r.lowPrice, +r.quoteVolume); dirty(); }).catch(() => {});
+    if (e.status === 400) for (const s of syms) api('/api/v3/ticker/24hr?type=MINI&symbol=' + s).then(r => { setTick(s, +r.lastPrice, +r.openPrice, +r.highPrice, +r.lowPrice, +r.quoteVolume); dirty(); })
+      .catch(err => { if (err.status === 400) loadGTicker(s).catch(() => {}); });
   }
 }
 // Futures data (24h volume, funding, long/short ratio). Optional: if the browser blocks it we just hide those bits.
@@ -271,7 +343,22 @@ class Stream {
   }
   close(){ this.closed = true; try { this.ws.close(); } catch {} }
 }
-let mStream = null, mKey = '';
+// Same idea for Gate.io: one socket, subscriptions sent on open. subs = [[channel, payload], ...]
+class GStream {
+  constructor(subs, onMsg){ this.subs = subs; this.onMsg = onMsg; this.closed = false; this.fails = 0; this.open(); }
+  open(){
+    const ws = this.ws = new WebSocket(GWS), now = () => Math.floor(Date.now() / 1000);
+    let opened = false;
+    ws.onopen = () => { opened = true; this.fails = 0;
+      for (const [channel, payload] of this.subs) ws.send(JSON.stringify({time: now(), channel, event: 'subscribe', payload}));
+      this.ping = setInterval(() => { try { ws.send(JSON.stringify({time: now(), channel: 'spot.ping'})); } catch {} }, 20000); };
+    ws.onmessage = e => { const m = JSON.parse(e.data); if (m.event === 'update' && m.result) this.onMsg(m.channel, m.result); };
+    ws.onclose = () => { clearInterval(this.ping); if (this.closed) return; if (!opened) this.fails++; setTimeout(() => !this.closed && this.open(), Math.min(1000 * 2 ** this.fails, 15000)); };
+    ws.onerror = () => { try { ws.close(); } catch {} };
+  }
+  close(){ this.closed = true; clearInterval(this.ping); try { this.ws.close(); } catch {} }
+}
+let mStream = null, gStream = null, mKey = '';
 const EXTRA = new Set();   // symbols a screen wants live right now
 function accountSymbols(){
   return [...new Set([...S.watch, ...Object.keys(S.holdings).map(a => a + 'USDT'), ...S.positions.map(p => p.sym), ...S.orders.map(o => o.sym), ...S.recurring.map(r => r.sym), ...EXTRA])];
@@ -279,11 +366,16 @@ function accountSymbols(){
 function syncStream(){
   const syms = accountSymbols().slice(0, 150), key = syms.join(',');
   if (key === mKey) return; mKey = key;
-  if (mStream) mStream.close();
+  if (mStream) mStream.close(); if (gStream) gStream.close(); mStream = gStream = null;
   loadTickers(syms.filter(s => !tickers[s]));
-  mStream = new Stream(syms.map(s => s.toLowerCase() + '@miniTicker'), (st, d) => {
+  const bs = syms.filter(s => !isG(s)), gs = syms.filter(isG);
+  if (bs.length) mStream = new Stream(bs.map(s => s.toLowerCase() + '@miniTicker'), (st, d) => {
     setTick(d.s, +d.c, +d.o, +d.h, +d.l, +d.q);
     onPrice(d.s, +d.c);
+  });
+  if (gs.length) gStream = new GStream([['spot.tickers', gs.map(gp)]], (ch, d) => {
+    if (!d.currency_pair) return; const s = gsym(d.currency_pair);
+    setGTick(s, d); onPrice(s, +d.last);
   });
 }
 const priceOf = s => tickers[s]?.last;
@@ -574,7 +666,7 @@ function miniSpark(sym){
   const c = SPK[sym];
   if (!c || (!c.busy && Date.now() - c.t > 600000)){
     SPK[sym] = {...(c || {}), busy: true, t: Date.now()};
-    api(`/api/v3/klines?symbol=${sym}&interval=1h&limit=24`).then(k => { SPK[sym] = {t: Date.now(), vals: k.map(x => +x[4])}; dirty(); }).catch(() => { SPK[sym] = {t: Date.now() - 540000, vals: c?.vals}; });
+    klines(sym, '1h', 24).then(k => { SPK[sym] = {t: Date.now(), vals: k.map(x => +x[4])}; dirty(); }).catch(() => { SPK[sym] = {t: Date.now() - 540000, vals: c?.vals}; });
   }
   const vals = SPK[sym]?.vals; if (!vals || vals.length < 2) return '<span class="msp"></span>';
   const v = [...vals]; const px = priceOf(sym); if (px) v[v.length - 1] = px;
@@ -1068,7 +1160,7 @@ function openHelp(){
     ${q('How do I use my account on another device?', 'Side menu → Account & sync. Sign in with your email on both devices.')}
     ${q('How do I add Caravel to my home screen?', 'iPhone: Share → Add to Home Screen. Android: menu → Install app.')}</div>`);
 }
-const openPro = sym => { S.symbol = sym || S.symbol || 'BTCUSDT'; if (!S.watch.includes(S.symbol)) S.watch.unshift(S.symbol); save(); location.href = 'pro.html'; };
+const openPro = sym => { S.symbol = sym || S.symbol || 'BTCUSDT'; if (isG(S.symbol)) S.symbol = 'BTCUSDT'; /* the advanced chart only has Binance coins */ if (!S.watch.includes(S.symbol)) S.watch.unshift(S.symbol); save(); location.href = 'pro.html'; };
 /* =====================================================================
    Coin page, perp page, keypad trade sheets, share card, search, onboarding
    ===================================================================== */
@@ -1110,6 +1202,7 @@ function makeChart(box, msg, sym, onRange){
   const paint = fit => {
     if (!main || !data.length) return;
     const keep = fit ? null : ch.timeScale().getVisibleLogicalRange();
+    const pd = prec(data[data.length - 1].c); main.applyOptions({priceFormat: {type: 'price', precision: pd, minMove: 10 ** -pd}});  // small coins need more decimals on the price axis
     main.setData(ctype === 'candles' ? data.map(c => ({time: c.time, open: c.o, high: c.h, low: c.l, close: c.c})) : data.map(c => ({time: c.time, value: c.c})));
     extra.forEach(s => ch.removeSeries(s)); extra = [];
     const cl = data.map(c => c.c), m = S.mini;
@@ -1128,7 +1221,7 @@ function makeChart(box, msg, sym, onRange){
     if (older || noMore || !data.length) return;
     older = true; const my = gen;
     try {
-      const k = await api(`/api/v3/klines?symbol=${sym}&interval=${iv}&limit=300&endTime=${data[0].ms - 1}`);
+      const k = await klines(sym, iv, 300, data[0].ms - 1);
       if (my !== gen) return;
       if (!k.length){ noMore = true; return; }
       const add = k.map(toBar).filter(c => c.time < data[0].time), r = ch.timeScale().getVisibleLogicalRange();
@@ -1142,18 +1235,21 @@ function makeChart(box, msg, sym, onRange){
     const [i, n] = RANGES[range] || RANGES['1D'], my = ++gen; iv = i; noMore = false; older = false;
     msg.textContent = 'Loading chart…'; msg.hidden = false;
     try {
-      const k = await api(`/api/v3/klines?symbol=${sym}&interval=${i}&limit=${n}`);
+      const k = await klines(sym, i, n);
       if (my !== gen) return;
       data = k.map(toBar);
       msg.hidden = true; paint(true); onRange && onRange(data);
       if (ws) ws.close();
-      ws = new Stream([`${sym.toLowerCase()}@kline_${i}`], (st, d) => {
-        const b = d.k, t = T(b.t), c = {ms: b.t, time: t, o: +b.o, h: +b.h, l: +b.l, c: +b.c, v: +b.v};
+      const onBar = (ms, o, h, l, cl, v) => {
+        const t = T(ms), c = {ms, time: t, o: +o, h: +h, l: +l, c: +cl, v: +v};
         const last = data[data.length - 1]; if (!last) return;
         if (t === last.time) data[data.length - 1] = c; else if (t > last.time) data.push(c); else return;
         main.update(ctype === 'candles' ? {time: t, open: c.o, high: c.h, low: c.l, close: c.c} : {time: t, value: c.c});
         onRange && onRange(data, true);
-      });
+      };
+      ws = isG(sym)
+        ? new GStream([['spot.candlesticks', [GIV[i] || i, gp(sym)]]], (ch, d) => { if (d.n && d.n.endsWith(gp(sym))) onBar(+d.t * 1000, d.o, d.h, d.l, d.c, d.a); })
+        : new Stream([`${sym.toLowerCase()}@kline_${i}`], (st, d) => { const b = d.k; onBar(b.t, b.o, b.h, b.l, b.c, b.v); });
     } catch (e){ if (my === gen){ msg.textContent = 'Could not load the chart. Check your connection.'; msg.hidden = false; } }
   }
 
@@ -1298,7 +1394,7 @@ function chartMenu(sym, perp, chart){
   const tg = (k, l) => `<button class="pr-row" data-ind="${k}"><span class="pr-l">${l}</span><span class="toggle${m[k] ? ' on' : ''}"><i></i></span></button>`;
   openSheet(`<header><h2>${esc(a)} chart</h2><button class="x-btn" data-close aria-label="Close">×</button></header><div class="pr">
     <div class="pr-group">${tg('ema20', 'EMA 20')}${tg('ema50', 'EMA 50')}${tg('bb', 'Bollinger Bands')}${tg('vol', 'Volume')}</div>
-    <div class="pr-group"><button class="pr-row" data-cm="pro"><span class="pr-l">Advanced chart<small>Drawing tools, 20+ indicators and replay</small></span></button>
+    <div class="pr-group">${isG(sym) ? '' : `<button class="pr-row" data-cm="pro"><span class="pr-l">Advanced chart<small>Drawing tools, 20+ indicators and replay</small></span></button>`}
       <button class="pr-row" data-cm="swap"><span class="pr-l">${perp ? `Buy or sell ${esc(a)} (spot)` : `Trade ${esc(a)} with leverage`}<small>${perp ? 'Own the coin, no leverage' : PERPS.includes(a) ? 'Long or short, up to ' + levCap(a) + 'x' : 'Not available for this coin'}</small></span></button></div></div>`,
   {onMount: w => w.addEventListener('click', e => {
     const i = e.target.closest('[data-ind]');
