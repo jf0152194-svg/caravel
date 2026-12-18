@@ -483,3 +483,4 @@ body:has(#splash) .shell{animation:app-in .6s var(--spring) 1.4s both}
 .cal-g button.today{box-shadow:inset 0 0 0 1.5px var(--acc)}
 .cal-g button.on{box-shadow:inset 0 0 0 2px #fff}
 .cal-cap{margin:10px 2px 0;font-size:13px;color:var(--muted);text-align:center}
+.ax-auto{position:absolute;right:6px;bottom:30px;z-index:4;height:26px;padding:0 10px;border-radius:13px;background:rgba(44,44,46,.92);color:var(--acc);font-size:12px;font-weight:700;backdrop-filter:blur(8px)}
