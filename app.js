@@ -1409,7 +1409,7 @@ const RANGE_WORD = {'1H': 'past hour', '1D': 'today', '1W': 'past week', '1M': '
 function makeChart(box, msg, sym, onRange){
   if (!LC){ msg.textContent = 'Chart unavailable offline.'; return {destroy(){}, set(){}, load(){}, toggle(){}, repaint(){}, setLevels(){}, data: []}; }
   const ch = LC.createChart(box, {autoSize: true,
-    layout: {background: {type: 'solid', color: 'transparent'}, textColor: '#8e8e93', fontFamily: 'Figtree, sans-serif', fontSize: 11, attributionLogo: false},
+    layout: {background: {type: 'solid', color: 'transparent'}, textColor: '#8e8e93', fontFamily: '-apple-system, BlinkMacSystemFont, system-ui, sans-serif', fontSize: 11, attributionLogo: false},
     grid: {vertLines: {visible: false}, horzLines: {visible: S.look.grid !== false, color: 'rgba(255,255,255,.05)'}},
     rightPriceScale: {visible: true, borderVisible: false, scaleMargins: {top: .1, bottom: .08}},
     timeScale: {visible: true, borderVisible: false, rightOffset: 4, timeVisible: true, secondsVisible: false, fixLeftEdge: false},
@@ -2055,7 +2055,7 @@ function openDone({title, sub = '', pnl = null, rows = [], share = null}){
 /* ---------- Share card (image) ---------- */
 function shareCard({sym, title, pct, pnl, l1, l2, big, bigCol}){
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d'), up = pct >= 0, col = up ? G : R, F = 'Figtree, -apple-system, Helvetica, Arial, sans-serif';
+  const g = c.getContext('2d'), up = pct >= 0, col = up ? G : R, F = '-apple-system, BlinkMacSystemFont, system-ui, Helvetica, Arial, sans-serif';
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
   const rg = g.createRadialGradient(W * .8, 0, 0, W * .8, 0, W); rg.addColorStop(0, 'rgba(239,196,88,.28)'); rg.addColorStop(1, 'rgba(239,196,88,0)'); g.fillStyle = rg; g.fillRect(0, 0, W, H);
   // logo

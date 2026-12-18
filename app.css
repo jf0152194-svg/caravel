@@ -9,7 +9,7 @@
   --glass:rgba(28,28,30,.46); --glass-strong:rgba(20,20,22,.88);
   --blur:blur(26px) saturate(190%);
   --spring:cubic-bezier(.32,.72,0,1); --ease:cubic-bezier(.25,.8,.25,1);
-  --font:"Figtree",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --safe-b:env(safe-area-inset-bottom); --safe-t:env(safe-area-inset-top);
   --col:520px;
 }
