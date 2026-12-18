@@ -1080,8 +1080,13 @@ function makeChart(box, msg, sym, onRange){
     crosshair: {mode: 0, vertLine: {color: 'rgba(255,255,255,.28)', width: 1, style: 0, labelVisible: false}, horzLine: {color: 'rgba(255,255,255,.18)', style: 2, labelBackgroundColor: '#2c2c2e'}},
     // pinch or scroll wheel to zoom, drag sideways to move back in time, long-press to read a price
     handleScroll: {mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false},
-    handleScale: {mouseWheel: true, pinch: true, axisPressedMouseMove: {time: true, price: false}, axisDoubleClickReset: true},
+    handleScale: {mouseWheel: true, pinch: true, axisPressedMouseMove: {time: true, price: true}, axisDoubleClickReset: true},
     kineticScroll: {touch: true, mouse: false}});
+  // dragging the price axis up/down stretches or squeezes the chart; "Auto" puts it back
+  const ax = document.createElement('button'); ax.className = 'ax-auto'; ax.textContent = 'Auto'; ax.hidden = true; box.appendChild(ax);
+  const axCheck = () => { ax.hidden = ch.priceScale('right').options().autoScale !== false; };
+  ax.addEventListener('click', e => { e.stopPropagation(); ch.priceScale('right').applyOptions({autoScale: true}); ax.hidden = true; haptic(); });
+  box.addEventListener('pointerup', () => setTimeout(axCheck, 30)); box.addEventListener('touchend', () => setTimeout(axCheck, 30)); box.addEventListener('dblclick', () => setTimeout(axCheck, 30));
   let main = null, extra = [], data = [], ws = null, iv = '1h', ctype = S.ctype === 'candles' ? 'candles' : 'line', gen = 0, older = false, noMore = false;
   let getLevels = () => [];
   const autoscale = orig => {
@@ -1242,7 +1247,7 @@ function marketTop(sym, perp){
     <div id="mk-px"><div class="big-price num">${priceOf(sym) ? '$' + fmtP(priceOf(sym)) : '$—'}</div><div class="chg num" style="font-weight:600;margin-top:2px">&nbsp;</div></div>
     <div class="chart-box"><div class="ch"></div><div class="chart-msg">Loading chart…</div></div>
     <div class="ch-bar">${Object.keys(RANGES).map(r => `<button data-rg="${r}" class="${r === S.range ? 'on' : ''}">${r}</button>`).join('')}<span class="sp"></span><button class="ico" data-mk="ctype" aria-label="Line or candles">${S.ctype === 'candles' ? ICON.line : ICON.candle}</button></div>
-    <p class="chart-hint">Pinch to zoom · swipe sideways to go back in time · press and hold to read a price</p>`;
+    <p class="chart-hint">Pinch to zoom · swipe sideways to go back · drag the price scale to stretch · hold to read a price</p>`;
 }
 function wireMarket(w, L, sym, perp, paintLive){
   const box = w.querySelector('.chart-box .ch'), msg = w.querySelector('.chart-msg'), px = w.querySelector('#mk-px');
