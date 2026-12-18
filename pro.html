@@ -1446,11 +1446,14 @@ const trimNum = v => String(+(+v).toFixed(8));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function coinColor(a){ let h = 0; for (const c of a) h = (h * 31 + c.charCodeAt(0)) % 360; return `linear-gradient(135deg,hsl(${h} 70% 55%),hsl(${(h+40)%360} 70% 42%))`; }
 // Coin logos: try two free icon CDNs, fall back to a coloured badge with the ticker
-const ICON_SRC = [k => `https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/${k}.png`, k => `https://assets.coincap.io/assets/icons/${k}@2x.png`];
+let CGI_M = {}; try { CGI_M = JSON.parse(localStorage.getItem('caravel.cgicons') || '{}').m || {}; } catch {}   // logo map built by the main app
+const cgIcon = k => { const v = CGI_M[k]; return v ? (v.startsWith('http') ? v : 'https://coin-images.coingecko.com/coins/images/' + v) : null; };
+const iconAt = (k, i) => { while (i < ICON_SRC.length){ const u = ICON_SRC[i](k); if (u) return [i, u]; i++; } return [i, null]; };
+const ICON_SRC = [cgIcon, k => `https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/${k}.png`, k => `https://assets.coincap.io/assets/icons/${k}@2x.png`];
 const ICON_OK = new Set(), ICON_STEP = {};
 function coinHTML(a, sm, id){
-  const k = a.toLowerCase().replace(/[^a-z0-9]/g, ''), i = ICON_STEP[k] || 0;
-  const img = i < ICON_SRC.length ? `<img src="${ICON_SRC[i](k)}" data-i="${i}" alt="" loading="lazy" decoding="async" onload="coinOk(this)" onerror="coinErr(this)">` : '';
+  const k = a.toLowerCase().replace(/[^a-z0-9]/g, ''), [i, u] = iconAt(k, ICON_STEP[k] || 0);
+  const img = u ? `<img src="${u}" data-i="${i}" alt="" loading="lazy" decoding="async" onload="coinOk(this)" onerror="coinErr(this)">` : '';
   return `<div class="coin${sm ? ' sm' : ''}${ICON_OK.has(k) ? ' img' : ''}"${id ? ` id="${id}"` : ''} data-a="${k}" style="--cg:${coinColor(a)}"><span>${esc(a.slice(0, 4))}</span>${img}</div>`;
 }
 function coinOk(img){ const el = img.parentNode; if (!el) return; el.classList.add('img'); ICON_OK.add(el.dataset.a); }
@@ -1458,7 +1461,8 @@ function coinErr(img){
   const el = img.parentNode; if (!el) return;
   const k = el.dataset.a, next = +img.dataset.i + 1;
   ICON_STEP[k] = Math.max(ICON_STEP[k] || 0, next);
-  if (next < ICON_SRC.length){ img.dataset.i = next; img.src = ICON_SRC[next](k); } else img.remove();
+  const [i, u] = iconAt(k, next);
+  if (u){ img.dataset.i = i; img.src = u; } else img.remove();
 }
 function rgba(hex, a){ const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
 // The chart library shows times in UTC; this shifts them to local time

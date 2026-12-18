@@ -541,11 +541,48 @@ function addLeagueCode(code){
 
 /* ---------------- Avatars, coins, banners ---------------- */
 function coinColor(a){ let h = 0; for (const c of a) h = (h * 31 + c.charCodeAt(0)) % 360; return `linear-gradient(135deg,hsl(${h} 70% 55%),hsl(${(h + 40) % 360} 70% 42%))`; }
-const ICON_SRC = [k => `https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/${k}.png`, k => `https://assets.coincap.io/assets/icons/${k}@2x.png`];
+/* Coin logos. First choice: CoinGecko's logo for that ticker (the map is built in the background from its public
+   market list, top ~5,000 coins by market cap, refreshed weekly and kept in localStorage). Then two icon packs. */
+const CG_IMG = 'https://coin-images.coingecko.com/coins/images/', CGI_KEY = 'caravel.cgicons', CGI_PAGES = 20;
+let CGI = {at: 0, page: 0, m: {}};
+try { CGI = Object.assign(CGI, JSON.parse(localStorage.getItem(CGI_KEY) || '{}')); } catch {}
+const cgIcon = k => { const v = CGI.m[k]; return v ? (v.startsWith('http') ? v : CG_IMG + v) : null; };
+const ICON_SRC = [cgIcon, k => `https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/${k}.png`, k => `https://assets.coincap.io/assets/icons/${k}@2x.png`];
 const ICON_OK = new Set(), ICON_STEP = {};
+const iconAt = (k, i) => { while (i < ICON_SRC.length){ const u = ICON_SRC[i](k); if (u) return [i, u]; i++; } return [i, null]; };
+let cgiBusy = false;
+async function loadCgIcons(){
+  if (cgiBusy) return;
+  const fresh = Date.now() - CGI.at < 7 * 864e5;
+  if (fresh && CGI.page >= CGI_PAGES) return;
+  cgiBusy = true;
+  if (!fresh){ CGI.page = 0; CGI.at = Date.now(); }
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  try {
+    while (CGI.page < CGI_PAGES){
+      const r = await fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=${CGI.page + 1}&sparkline=false`);
+      if (r.status === 429){ await wait(60000); continue; }   // free API: about 10 calls a minute
+      if (!r.ok) break;
+      const rows = await r.json(); let added = 0;
+      for (const x of rows){
+        const k = (x.symbol || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (!k || CGI.m[k] || !x.image || /missing/.test(x.image)) continue;   // same ticker twice: the bigger coin wins
+        CGI.m[k] = x.image.replace(CG_IMG, '').replace(/\?.*$/, '');
+        if (ICON_STEP[k] && !ICON_OK.has(k)) delete ICON_STEP[k];   // had no logo before: try again
+        added++;
+      }
+      CGI.page++;
+      try { localStorage.setItem(CGI_KEY, JSON.stringify(CGI)); } catch {}
+      if (added) dirty();
+      if (rows.length < 250) { CGI.page = CGI_PAGES; break; }
+      await wait(6500);
+    }
+  } catch (e){ console.warn('coin icons', e); }
+  cgiBusy = false;
+}
 function coinHTML(a, sm){
-  const k = a.toLowerCase().replace(/[^a-z0-9]/g, ''), i = ICON_STEP[k] || 0;
-  const img = i < ICON_SRC.length ? `<img src="${ICON_SRC[i](k)}" data-i="${i}" alt="" loading="lazy" decoding="async" onload="coinOk(this)" onerror="coinErr(this)">` : '';
+  const k = a.toLowerCase().replace(/[^a-z0-9]/g, ''), [i, u] = iconAt(k, ICON_STEP[k] || 0);
+  const img = u ? `<img src="${u}" data-i="${i}" alt="" loading="lazy" decoding="async" onload="coinOk(this)" onerror="coinErr(this)">` : '';
   return `<div class="coin${sm ? ' sm' : ''}${ICON_OK.has(k) ? ' img' : ''}" data-a="${k}" style="--cg:${coinColor(a)}"><span>${esc(a.slice(0, 4))}</span>${img}</div>`;
 }
 function coinOk(img){ const el = img.parentNode; if (!el) return; el.classList.add('img'); ICON_OK.add(el.dataset.a); }
@@ -553,7 +590,8 @@ function coinErr(img){
   const el = img.parentNode; if (!el) return;
   const k = el.dataset.a, next = +img.dataset.i + 1;
   ICON_STEP[k] = Math.max(ICON_STEP[k] || 0, next);
-  if (next < ICON_SRC.length){ img.dataset.i = next; img.src = ICON_SRC[next](k); } else img.remove();
+  const [i, u] = iconAt(k, next);
+  if (u){ img.dataset.i = i; img.src = u; } else img.remove();
 }
 const BANNERS = {
   dusk: `url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20360%20140%27%20preserveAspectRatio%3D%27xMidYMid%20slice%27%3E%3Cpath%20d%3D%27M210%2020V110H160Z%27%20fill%3D%27%23efc458%27%20fill-opacity%3D%27.2%27%2F%3E%3Cpath%20d%3D%27M222%2034C262%2056%20262%2092%20222%20110Z%27%20fill%3D%27%23efc458%27%20fill-opacity%3D%27.13%27%2F%3E%3Cpath%20d%3D%27M0%20118H360%27%20stroke%3D%27%23efc458%27%20stroke-opacity%3D%27.35%27%2F%3E%3C%2Fsvg%3E) center/cover no-repeat,linear-gradient(135deg,#2a2208,#000 70%)`,
@@ -1939,6 +1977,7 @@ function openOnboarding(){
   loadTickers(accountSymbols());
   loadFutures();
   setTimeout(runRecurring, 4000);
+  setTimeout(loadCgIcons, 2500);
   setInterval(() => { if (TAB === 'perps' || LAYERS.length) loadAll(); }, 60000);
   if (S.onboarded == null){ S.onboarded = !(freshAccount() && S.profile.handle === 'caravel'); save(); }
   if (!S.onboarded && !/access_token|type=magiclink/.test(location.hash)) setTimeout(openOnboarding, document.getElementById('splash') ? 1700 : 450);
