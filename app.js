@@ -324,13 +324,18 @@ function openPosition(pside, sym, qty, price, lev, tp, sl){
   logHist({sym, type: 'perp', act: 'open', pside, lev, side: pside === 'long' ? 'buy' : 'sell', qty, price, total: notional, fee, pnl: null});
   return p;
 }
-function closePosition(p, price, act = 'close'){
-  const liq = act === 'liq', pnl = posUpnl(p, price), fee = liq ? 0 : p.qty * price * FEE_PERP;
-  const back = liq ? 0 : Math.max(0, p.margin + pnl - fee);
+function closePosition(p, price, act = 'close', frac = 1){
+  // frac < 1 closes part of the position: qty, margin and the opening fee shrink in proportion
+  let q = p;
+  if (act === 'close' && frac < .999){
+    q = {...p, qty: p.qty * frac, margin: p.margin * frac, fee: (p.fee || 0) * frac};
+    p.qty -= q.qty; p.margin -= q.margin; p.fee = (p.fee || 0) - q.fee;
+  } else S.positions = S.positions.filter(x => x.id !== p.id);
+  const liq = act === 'liq', pnl = posUpnl(q, price), fee = liq ? 0 : q.qty * price * FEE_PERP;
+  const back = liq ? 0 : Math.max(0, q.margin + pnl - fee);
   S.cash += back;
-  S.positions = S.positions.filter(x => x.id !== p.id);
-  const realized = back - p.margin - (p.fee || 0);
-  logHist({sym: p.sym, type: 'perp', act, pside: p.side, lev: p.lev, side: p.side === 'long' ? 'sell' : 'buy', qty: p.qty, price, total: p.qty * price, fee, pnl: realized});
+  const realized = back - q.margin - (q.fee || 0);
+  logHist({sym: p.sym, type: 'perp', act, pside: p.side, lev: p.lev, side: p.side === 'long' ? 'sell' : 'buy', qty: q.qty, price, total: q.qty * price, fee, pnl: realized, part: q !== p ? Math.round(frac * 100) : undefined});
   return realized;
 }
 const ACT_LABEL = {open: 'Open', close: 'Close', tp: 'Take profit', sl: 'Stop loss', liq: 'Liquidated'};
@@ -518,7 +523,7 @@ function paintDock(){ $('#dock-av').innerHTML = avatarHTML(); }
 
 function renderTab(force){
   const v = $(VIEWS[TAB]);
-  if (SCRUB) return false;
+  if (SCRUB || SWIPING) return false;
   if (!force && (Date.now() - lastTouch < 700 || v.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) return false;
   ({home: renderHome, perps: renderPerps, league: renderLeague, profile: renderProfile})[TAB](v);
   return true;
@@ -551,13 +556,67 @@ function eqSeries(range){
   return {vals: pts.map(p => p[1]), pts, startV};
 }
 function balParts(v){ const [i, d] = nf(v, 2).split('.'); return `$${i}<span>.${d}</span>`; }
-function rowCoin(sym, {sub, right, rsub, rank, lev, tap = 'coin'} = {}){
+function rowCoin(sym, {sub, right, rsub, rank, lev, tap = 'coin', spark} = {}){
   const a = base(sym), t = tickers[sym];
   return `<button class="row" data-${tap}="${sym}">
     ${rank ? `<span class="cw">${coinHTML(a)}<span class="rank">${rank}</span></span>` : coinHTML(a)}
-    <span class="nm"><b>${esc(nameOf(a))}${lev ? ` <span class="lev">${lev}x</span>` : ''}</b><small>${sub ?? esc(a)}</small></span>
+    <span class="nm"><b>${esc(nameOf(a))}${lev ? ` <span class="lev">${lev}x</span>` : ''}</b><small>${sub ?? esc(a)}</small></span>${spark ? miniSpark(sym) : ''}
     <span class="vl num"><b>${right ?? (t ? '$' + fmtP(t.last) : '—')}</b><small class="${rsub == null && t ? cls(t.chg) : ''}">${rsub ?? (t ? fmtPct(t.chg) : '')}</small></span></button>`;
 }
+/* 24h mini chart for a watchlist row (hourly closes, cached 10 min) */
+const SPK = {};
+function miniSpark(sym){
+  const c = SPK[sym];
+  if (!c || (!c.busy && Date.now() - c.t > 600000)){
+    SPK[sym] = {...(c || {}), busy: true, t: Date.now()};
+    api(`/api/v3/klines?symbol=${sym}&interval=1h&limit=24`).then(k => { SPK[sym] = {t: Date.now(), vals: k.map(x => +x[4])}; dirty(); }).catch(() => { SPK[sym] = {t: Date.now() - 540000, vals: c?.vals}; });
+  }
+  const vals = SPK[sym]?.vals; if (!vals || vals.length < 2) return '<span class="msp"></span>';
+  const v = [...vals]; const px = priceOf(sym); if (px) v[v.length - 1] = px;
+  return `<span class="msp">${sparkSVG(v, {w: 120, h: 40, pad: 4, area: false, color: v[v.length - 1] >= v[0] ? G : R}).svg}</span>`;
+}
+/* Swipe a row left to reveal an action (remove from watchlist, close a position) */
+const swipeRow = (html, act, label, kind = '') => `<div class="swr ${kind}" data-sw="${act}"><span class="swa">${label}</span>${html}</div>`;
+let SWIPED = 0, SWIPING = false;
+(function rowSwipe(){
+  let st = null;
+  const views = document.getElementById('views');
+  views.addEventListener('pointerdown', e => { const w = e.target.closest('.swr'); if (!w || e.button > 0) return; st = {w, row: w.querySelector('.row'), x0: e.clientX, y0: e.clientY, dx: 0, on: false, id: e.pointerId}; });
+  addEventListener('pointermove', e => {
+    if (!st || e.pointerId !== st.id) return;
+    const dx = e.clientX - st.x0, dy = e.clientY - st.y0;
+    if (!st.on){ if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)){ st = null; return; } if (dx < -10 && Math.abs(dx) > Math.abs(dy)){ st.on = true; SWIPING = true; st.w.classList.add('sw-on'); lastTouch = Date.now(); } else return; }
+    lastTouch = Date.now(); st.dx = Math.min(0, dx); const W = st.w.offsetWidth;
+    const d = st.dx < -W * .35 ? -W * .35 + (st.dx + W * .35) * .35 : st.dx;
+    st.row.style.transition = 'none'; st.row.style.transform = `translateX(${d}px)`;
+    const arm = st.dx < -90; if (arm !== st.w.classList.contains('armed')){ st.w.classList.toggle('armed', arm); haptic(6); }
+  });
+  const end = () => {
+    if (!st) return; const s = st; st = null; if (!s.on) return; SWIPING = false;
+    SWIPED = Date.now(); s.row.style.transition = ''; s.w.classList.remove('sw-on');
+    if (s.dx < -90){ s.row.style.transform = 'translateX(-100%)'; setTimeout(() => swipeAct(s.w.dataset.sw, s.w), 180); }
+    else { s.row.style.transform = ''; s.w.classList.remove('armed'); }
+  };
+  addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  // a swipe must not also count as a tap
+  views.addEventListener('click', e => { if (Date.now() - SWIPED < 400 && e.target.closest('.swr')){ e.stopPropagation(); e.preventDefault(); } }, true);
+})();
+function swipeAct(act, w){
+  const [k, v] = act.split(':');
+  if (k === 'unwatch'){
+    const i = S.watch.indexOf(v); if (i < 0) return renderTab(true);
+    S.watch.splice(i, 1); save(); syncStream(); w.classList.add('gone');
+    setTimeout(() => renderTab(true), 220);
+    toast(`${esc(base(v))} removed from your watchlist. <button class="tundo" data-undo="${v}:${i}">Undo</button>`, 'ok');
+  } else if (k === 'close'){
+    const p = S.positions.find(x => x.id === v); renderTab(true); if (p) openClosePos(p);
+  }
+}
+document.getElementById('toasts').addEventListener('click', e => {
+  const u = e.target.closest('[data-undo]'); if (!u) return;
+  const [sym, i] = u.dataset.undo.split(':'); if (!S.watch.includes(sym)) S.watch.splice(+i, 0, sym);
+  save(); syncStream(); renderTab(true); u.closest('.toast').remove();
+});
 function posRow(p){
   const a = base(p.sym), u = posUpnl(p), pct = u / p.margin * 100;
   return `<button class="row" data-pos="${p.id}">${coinHTML(a)}
@@ -573,6 +632,22 @@ function leaguePill(){
   if (!S.league.length) return '';
   const rows = leagueRows(), i = rows.findIndex(x => x.me), top = Math.max(1, Math.round((i + 1) / rows.length * 100));
   return `<button class="lgpill" data-tab-go="league">${ICON.trophy}<span><small>Your league</small><b>#${i + 1} of ${rows.length}</b></span><em>Top ${top}%</em></button>`;
+}
+
+/* Allocation: share of the account in each coin, perps and cash */
+const ALC = [ACC, '#9db7f5', '#a8e0c5', '#f2a7b8', '#c9b6f5'];
+function allocHTML(holds, pv, eq){
+  if (!(eq > 0) || (!holds.length && !S.positions.length)) return '';
+  const parts = holds.slice(0, 4).map((x, i) => ({k: x.a, v: x.v, c: ALC[i]}));
+  const rest = holds.slice(4).reduce((s, x) => s + x.v, 0);
+  if (rest > 0) parts.push({k: 'Other', v: rest, c: ALC[4]});
+  if (pv > 0) parts.push({k: 'Perps', v: pv, c: '#ff9f5a'});
+  const cash = Math.max(0, eq - holds.reduce((s, x) => s + x.v, 0) - pv);
+  if (cash > 0) parts.push({k: 'Cash', v: cash, c: '#4a4a4f'});
+  const tot = parts.reduce((s, x) => s + x.v, 0) || 1;
+  return `<div class="alloc"><div class="al-h"><b>Allocation</b><small>${parts.length} ${parts.length === 1 ? 'part' : 'parts'}</small></div>
+    <div class="al-bar">${parts.map(x => `<i style="flex:${x.v / tot};background:${x.c}"></i>`).join('')}</div>
+    <div class="al-leg">${parts.map(x => `<span><i style="background:${x.c}"></i>${esc(x.k)}<b class="num">${nf(x.v / tot * 100, x.v / tot < .1 ? 1 : 0)}%</b></span>`).join('')}</div></div>`;
 }
 
 /* ---------- Home ---------- */
@@ -598,14 +673,16 @@ function renderHome(v){
       <button data-tab-go="perps"><small>${ICON.bolt}Perps</small><b class="num">${fmtUSD(pv)}</b>${S.positions.length ? `<small class="num ${cls(pu)}">${fmtSigned(pu)}</small>` : ''}</button>
     </div>
     ${leaguePill()}
+    ${ready ? allocHTML(holds, pv, eq) : ''}
     <h2 class="h2">Tokens</h2>
     ${holds.length ? holds.map(({a, h, v: val}) => { const t = tickers[a + 'USDT'], pnl = val - h.cost;
       return rowCoin(a + 'USDT', {sub: `${fmtQ(h.qty)} ${esc(a)}`, right: fmtUSD(val), rsub: `<span class="${cls(pnl)}">${fmtSigned(pnl)}</span>`}); }).join('')
       : `<button class="row" data-quick="BTCUSDT">${coinHTML('BTC')}<span class="nm"><b>Buy $100 of Bitcoin</b><small>Your first trade, with paper money</small></span><span class="vl"><b class="gold">${ICON.chev.replace('<svg', '<svg style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4"')}</b></span></button>`}
-    ${S.positions.length ? `<h2 class="h2">Perps<small>${S.positions.length} open</small></h2>${S.positions.map(posRow).join('')}` : ''}
+    ${S.positions.length ? `<h2 class="h2">Perps<small>${S.positions.length} open</small></h2>${S.positions.map(p => swipeRow(posRow(p), 'close:' + p.id, 'Close', 'red')).join('')}` : ''}
     ${sent ? `<h2 class="h2">Market mood</h2><div class="hscroll">${sent}</div>` : ''}
     <h2 class="h2">Watchlist<small>${S.watch.length}</small></h2>
-    ${S.watch.map(s => rowCoin(s)).join('')}
+    ${S.watch.map(s => swipeRow(rowCoin(s, {spark: true}), 'unwatch:' + s, 'Remove', 'red')).join('')}
+    ${S.watch.length ? '<p class="sw-hint">Swipe a row left to remove it.</p>' : ''}
     <p class="pr-foot" style="margin-top:22px">Paper money only. Prices live from Binance.</p>`;
 }
 document.getElementById('views').addEventListener('click', e => {
@@ -674,7 +751,7 @@ function renderPerps(v){
   v.innerHTML = seg + `
     <div class="hero" style="padding-top:0"><small>Perps balance</small><div class="bal num" style="font-size:40px">${balParts(pv)}</div>
       ${S.positions.length ? `<div class="chg num"><span class="${cls(pu)}">${fmtSigned(pu)}</span><span class="muted" style="font-weight:500">unrealized</span></div>` : `<div class="chg muted" style="font-weight:500">Go long or short with up to 40x leverage</div>`}</div>
-    ${S.positions.length ? `<h2 class="h2">Your positions<small>${S.positions.length}</small></h2>${S.positions.map(posRow).join('')}` : ''}
+    ${S.positions.length ? `<h2 class="h2">Your positions${S.positions.length > 1 ? `<button class="h2-act" data-closeall>Close all</button>` : `<small>1</small>`}</h2>${S.positions.map(p => swipeRow(posRow(p), 'close:' + p.id, 'Close', 'red')).join('')}` : ''}
     <h2 class="h2">Explore perps</h2>
     <div class="chips">${[['star', '★'], ['traded', 'Most traded'], ['gainers', 'Top gainers'], ['losers', 'Top losers']].map(([k, l]) => `<button data-pchip="${k}" class="${PCHIP === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     ${shown.length ? shown.map((s, i) => rowCoin(s, {tap: 'perp', lev: levCap(base(s)), rank: PCHIP === 'traded' && i < 3 ? i + 1 : 0, sub: 'Vol $' + fmtBig(FUT[s]?.qv ?? tickers[s].qv)})).join('') : PCHIP === 'star' ? '<div class="empty">Star a coin to see it here.</div>' : skeletonRows()}
@@ -689,6 +766,7 @@ function onPerpsClick(e){
   const c = t.closest('[data-pchip]'); if (c){ PCHIP = c.dataset.pchip; PMORE = false; return renderTab(true); }
   const tc = t.closest('[data-tchip]'); if (tc){ TCHIP = tc.dataset.tchip; return renderTab(true); }
   if (t.closest('[data-pmore]')){ PMORE = !PMORE; return renderTab(true); }
+  if (t.closest('[data-closeall]')) return openCloseAll();
   if (t.closest('[data-learn]')) openLearn();
 }
 function openLearn(){
@@ -762,7 +840,7 @@ function renderProfile(v){
 }
 function histRow(h){
   const a = base(h.sym), perp = h.type === 'perp';
-  const what = perp ? `${ACT_LABEL[h.act] || 'Trade'} ${h.pside} ${h.lev}x` : `${h.side === 'buy' ? 'Bought' : 'Sold'}${({recurring: ' · recurring', limit: ' · limit', tp: ' · take profit', sl: ' · stop loss'})[h.type] || ''}`;
+  const what = perp ? `${ACT_LABEL[h.act] || 'Trade'}${h.part ? ' ' + h.part + '%' : ''} ${h.pside} ${h.lev}x` : `${h.side === 'buy' ? 'Bought' : 'Sold'}${({recurring: ' · recurring', limit: ' · limit', tp: ' · take profit', sl: ' · stop loss'})[h.type] || ''}`;
   return `<div class="hist"><span class="ic">${h.side === 'buy' ? ICON.buy : ICON.sell}</span><span class="nm"><b>${esc(a)} · ${what}</b><small>${fmtTime(h.ts)} · ${fmtQ(h.qty)} at $${fmtP(h.price)}</small></span>
     <span class="vl num">${h.pnl != null ? `<span class="${cls(h.pnl)}">${fmtSigned(h.pnl)}</span>` : fmtUSD(h.total)}<small>${h.pnl != null ? fmtUSD(h.total) : 'fee ' + fmtUSD(h.fee)}</small></span></div>`;
 }
@@ -878,7 +956,39 @@ function openStats(){
   openSheet(`<header><h2>Stats</h2><button class="x-btn" data-close aria-label="Close">×</button></header><div class="mbody">
     <div class="pr-group" style="padding:8px 16px">${kv('Account value', fmtUSD(eq))}${kv('Total return', fmtPct(st.r), cls(st.r))}${kv('Profit / loss', fmtSigned(eq - START_CASH), cls(eq - START_CASH))}${kv('Worst drop from a peak', nf(st.d, 1) + '%')}</div>
     <div class="pr-group" style="padding:8px 16px">${kv('Closed trades', ts.n)}${kv('Win rate', ts.win == null ? '—' : nf(ts.win, 0) + '%')}${kv('Realized profit', fmtSigned(ts.realized), cls(ts.realized))}${kv('Average win', ts.avgW == null ? '—' : fmtUSD(ts.avgW), 'up')}${kv('Average loss', ts.avgL == null ? '—' : '-' + fmtUSD(ts.avgL), 'down')}${kv('Profit factor', ts.pf == null ? '—' : nf(ts.pf, 2))}${kv('Best trade', ts.n ? fmtSigned(ts.best) : '—')}${kv('Worst trade', ts.n ? fmtSigned(ts.worst) : '—')}${kv('Fees paid', fmtUSD(ts.fees))}</div>
-    <p class="pr-foot">Profit factor = total won ÷ total lost. Above 1 means your wins outweigh your losses.</p></div>`);
+    <p class="pr-foot">Profit factor = total won ÷ total lost. Above 1 means your wins outweigh your losses.</p>
+    ${calHTML()}</div>`, {onMount: w => w.addEventListener('click', e => {
+      const d = e.target.closest('[data-cd]'); if (!d) return;
+      w.querySelectorAll('.cal .on').forEach(x => x.classList.remove('on')); d.classList.add('on');
+      const v = d.dataset.cv, cap = w.querySelector('.cal-cap');
+      cap.innerHTML = `${fmtDay(+d.dataset.cd)} · ${v === '' ? '<span class="muted">no data</span>' : `<b class="num ${cls(+v)}">${fmtSigned(+v)}</b>`}`;
+    })});
+}
+/* Daily profit / loss: change of the account value from one day's close to the next */
+function dailyPnl(){
+  const day = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return +d; };
+  const close = new Map();
+  for (const [t, v] of S.eqHist) close.set(day(t), v);
+  if (pricesReady()) close.set(day(Date.now()), equity());
+  const out = new Map(); let prev = START_CASH;
+  for (const [d, v] of [...close.entries()].sort((a, b) => a[0] - b[0])){ out.set(d, v - prev); prev = v; }
+  return out;
+}
+function calHTML(){
+  const pnl = dailyPnl(), today = new Date(); today.setHours(0, 0, 0, 0);
+  const start = new Date(today); start.setDate(start.getDate() - ((start.getDay() + 6) % 7) - 7 * 5); // 6 weeks, Monday first
+  const vals = [...pnl.values()].map(Math.abs), mx = Math.max(1, ...vals);
+  let cells = '', days = 0, up = 0, sum = 0;
+  for (let d = new Date(start); d <= today || d.getDay() !== 1; d.setDate(d.getDate() + 1)){
+    const t = +d, v = pnl.get(t), fut = t > +today;
+    if (v != null && !fut){ days++; if (v > 0) up++; sum += v; }
+    const a = v == null ? 0 : .18 + .82 * Math.min(1, Math.abs(v) / mx);
+    const bg = v == null || fut ? '' : `background:${v >= 0 ? `rgba(61,214,140,${a.toFixed(2)})` : `rgba(255,107,107,${a.toFixed(2)})`}`;
+    cells += fut ? '<i class="fut"></i>' : `<button data-cd="${t}" data-cv="${v == null ? '' : v.toFixed(2)}" class="${t === +today ? 'today' : ''}" style="${bg}" aria-label="${fmtDay(t)}"><span>${d.getDate()}</span></button>`;
+  }
+  return `<h3 class="cal-t">Daily profit / loss<small>last 6 weeks</small></h3>
+    <div class="cal"><div class="cal-w">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => `<span>${x}</span>`).join('')}</div><div class="cal-g">${cells}</div>
+    <p class="cal-cap">${days ? `${up} of ${days} days green · <b class="num ${cls(sum)}">${fmtSigned(sum)}</b>` : 'Days fill in as you use Caravel.'}</p></div>`;
 }
 function openHistory(){
   openSheet(`<header><h2>History</h2><button class="x-btn" data-close aria-label="Close">×</button></header><div>${S.history.length ? S.history.slice(0, 150).map(histRow).join('') : '<div class="empty"><b>No trades yet</b>Your buys, sells and perps show here.</div>'}</div>`);
@@ -1422,14 +1532,18 @@ function openTrade(sym, side, {amount, mode = 'market'} = {}){
       const c = calc(); if (!c.ok){ reset(); return; }
       if (st.mode === 'limit'){
         S.orders.unshift({id: uid(), ts: Date.now(), sym, side: st.side, type: 'limit', qty: c.qty, price: c.price});
-        save(); syncStream(); closeLayer(); toast(`Limit order placed · ${st.side} ${fmtQ(c.qty)} ${a} at $${fmtP(c.price)}`, 'ok'); return;
+        save(); syncStream(); closeLayer(); dirty(); openDone({title: 'Limit order placed', sub: `${st.side === 'buy' ? 'Buys' : 'Sells'} ${fmtQ(c.qty)} ${esc(a)} when the price reaches $${fmtP(c.price)}.`, rows: [['Amount', fmtUSD(c.usd)], ['Price now', '$' + fmtP(priceOf(sym))]]}); return;
       }
       const r = execute(st.side, sym, c.qty, c.price, st.mode === 'recurring' ? 'recurring' : 'market');
       if (!r){ toast('Trade failed: not enough balance.', 'err'); reset(); return; }
       if (st.mode === 'recurring') S.recurring.push({id: uid(), ts: Date.now(), sym, usd: c.usd, freq: st.freq, next: Date.now() + FREQ[st.freq][1], runs: 1});
-      save(); syncStream(); recordEquity(true); closeLayer();
-      toast(st.mode === 'recurring' ? `Recurring buy set · ${fmtUSD(c.usd)} of ${a} ${FREQ[st.freq][0].toLowerCase()}` : `${st.side === 'buy' ? 'Bought' : 'Sold'} <b>${fmtQ(r.qty)} ${a}</b> for ${fmtUSD(r.total)}${r.pnl != null ? ` · <span class="${cls(r.pnl)}">${fmtSigned(r.pnl)}</span>` : ''}`, 'ok');
-      dirty();
+      save(); syncStream(); recordEquity(true); closeLayer(); dirty();
+      const h = S.holdings[a], t = tickers[sym];
+      openDone({title: st.mode === 'recurring' ? `Recurring buy set` : `${st.side === 'buy' ? 'Bought' : 'Sold'} ${fmtQ(r.qty)} ${a}`,
+        sub: st.mode === 'recurring' ? `${fmtUSD(c.usd)} of ${esc(a)} ${FREQ[st.freq][0].toLowerCase()}. First buy done.` : '', pnl: r.pnl,
+        rows: [['Price', '$' + fmtP(r.price)], [st.side === 'buy' ? 'Total paid' : 'You got', fmtUSD(r.total)], ['Fee', fmtUSD(r.fee)], ...(h ? [['You now hold', `${fmtQ(h.qty)} ${esc(a)}`]] : [])],
+        share: r.pnl != null ? {sym, title: `Sold ${nameOf(a)}`, pct: r.pnl / (r.total - r.pnl) * 100, pnl: r.pnl, l1: ['Sold at', '$' + fmtP(r.price)], l2: ['Amount', fmtUSD(r.total)]}
+          : {sym, title: `Bought ${nameOf(a)}`, big: 'BUY ' + a, pct: t?.chg || 0, pnl: null, l1: ['Entry', '$' + fmtP(r.price)], l2: ['24h change', fmtPct(t?.chg || 0)]}});
     };
     el.addEventListener('click', e => {
       const k = e.target.closest('[data-key]');
@@ -1499,7 +1613,10 @@ function openPerpTrade(sym, pside){
       const c = calc(); if (!c.ok){ reset(); return; }
       const p = openPosition(st.side, sym, c.qty, c.px, st.lev, c.tp, c.sl);
       S.lev = st.lev; save(); syncStream(); recordEquity(true); closeLayer();
-      toast(`${st.side === 'long' ? 'Long' : 'Short'} <b>${a} ${st.lev}x</b> opened · size ${fmtUSD(c.size)} · liq. $${fmtP(p.liq)}`, 'ok'); dirty();
+      dirty();
+      openDone({title: `${st.side === 'long' ? 'Long' : 'Short'} ${a} ${st.lev}x opened`,
+        rows: [['Entry', '$' + fmtP(p.entry)], ['Margin', fmtUSD(p.margin)], ['Size', fmtUSD(c.size)], ['Liquidation', '$' + fmtP(p.liq), 'down'], ...(p.tp ? [['Take profit', '$' + fmtP(p.tp), 'up']] : []), ...(p.sl ? [['Stop loss', '$' + fmtP(p.sl), 'down']] : [])],
+        share: {sym, title: `${nameOf(a)} perp`, big: `${st.side === 'long' ? 'LONG' : 'SHORT'} ${st.lev}x`, bigCol: st.side === 'long' ? G : R, pct: 0, pnl: null, l1: ['Entry', '$' + fmtP(p.entry)], l2: ['Leverage', st.lev + 'x']}});
     };
     el.addEventListener('click', e => {
       const k = e.target.closest('[data-key]');
@@ -1529,23 +1646,61 @@ function openTpSl(p){
     p.tp = tp; p.sl = sl; save(); closeLayer(L); toast('TP / SL updated.', 'ok'); dirty();
   }});
 }
-function openClosePos(p){
+function openClosePos(p, frac = 1){
   const a = base(p.sym);
-  openSheet(`<header><h2>Close ${esc(a)} ${p.side} ${p.lev}x?</h2><button class="x-btn" data-close aria-label="Close">×</button></header><div class="mbody">
+  openSheet(`<header><h2>Close ${esc(a)} ${p.side} ${p.lev}x</h2><button class="x-btn" data-close aria-label="Close">×</button></header><div class="mbody">
+    <div class="pcts cp-pct">${[25, 50, 100].map(n => `<button data-cpf="${n}">${n === 100 ? 'All' : n + '%'}</button>`).join('')}</div>
     <div class="pr-group" style="padding:8px 16px" id="cp"></div>${slideHTML('Slide to close', 'sell')}</div>`, {onMount: (w, L) => {
-    const paint = () => { const px = priceOf(p.sym), u = posUpnl(p), fee = px ? p.qty * px * FEE_PERP : 0;
-      w.querySelector('#cp').innerHTML = `<div class="kv"><span>Close price (market)</span><b class="num">$${fmtP(px)}</b></div><div class="kv"><span>Profit / loss</span><b class="num ${cls(u)}">${fmtSigned(u)}</b></div><div class="kv"><span>Closing fee</span><b class="num">${fmtUSD(fee)}</b></div><div class="kv"><span>You get back</span><b class="num">${fmtUSD(Math.max(0, p.margin + u - fee))}</b></div>`; };
+    const paint = () => { const px = priceOf(p.sym), u = posUpnl(p) * frac, fee = px ? p.qty * frac * px * FEE_PERP : 0;
+      w.querySelectorAll('[data-cpf]').forEach(b => b.classList.toggle('on', +b.dataset.cpf === Math.round(frac * 100)));
+      w.querySelector('.slide .lbl') && (w.querySelector('.slide .lbl').textContent = frac < 1 ? `Slide to close ${Math.round(frac * 100)}%` : 'Slide to close');
+      w.querySelector('#cp').innerHTML = `<div class="kv"><span>Close price (market)</span><b class="num">$${fmtP(px)}</b></div><div class="kv"><span>Size closed</span><b class="num">${fmtQ(p.qty * frac)} ${esc(a)}</b></div><div class="kv"><span>Profit / loss</span><b class="num ${cls(u)}">${fmtSigned(u)}</b></div><div class="kv"><span>Closing fee</span><b class="num">${fmtUSD(fee)}</b></div><div class="kv"><span>You get back</span><b class="num">${fmtUSD(Math.max(0, p.margin * frac + u - fee))}</b></div>${frac < 1 ? `<div class="kv"><span>Stays open</span><b class="num">${fmtUSD(p.margin * (1 - frac))} margin</b></div>` : ''}`; };
     paint(); L.live = paint;
+    w.addEventListener('click', e => { const b = e.target.closest('[data-cpf]'); if (!b) return; frac = +b.dataset.cpf / 100; haptic(); paint(); });
     makeSlide(w.querySelector('.slide'), reset => {
       const px = priceOf(p.sym); if (!px || !S.positions.includes(p)){ reset(); return; }
-      const r = closePosition(p, px, 'close'); save(); syncStream(); recordEquity(true); closeLayer(L);
-      toast(`Closed ${a} ${p.side} ${p.lev}x · <span class="${cls(r)}">${fmtSigned(r)}</span>`, r >= 0 ? 'ok' : 'warn'); dirty();
+      const u = posUpnl(p) * frac, m = p.margin * frac, f = frac;
+      const r = closePosition(p, px, 'close', frac); save(); syncStream(); recordEquity(true); closeLayer(L); dirty();
+      openDone({title: f < 1 ? `Closed ${Math.round(f * 100)}% of ${a} ${p.side}` : `${a} ${p.side} closed`, pnl: r,
+        rows: [['Close price', '$' + fmtP(px)], ['Leverage', p.lev + 'x'], ['Realized', fmtSigned(r), cls(r)], ...(f < 1 ? [['Still open', fmtUSD(p.margin) + ' margin']] : [])],
+        share: {sym: p.sym, title: `${a} ${p.side === 'long' ? 'Long' : 'Short'} ${p.lev}x`, pct: m ? u / m * 100 : 0, pnl: r, l1: ['Entry', '$' + fmtP(p.entry)], l2: ['Closed at', '$' + fmtP(px)]}});
+    });
+  }});
+}
+function openCloseAll(){
+  if (!S.positions.length) return;
+  openSheet(`<header><h2>Close all positions</h2><button class="x-btn" data-close aria-label="Close">×</button></header><div class="mbody">
+    <div class="pr-group" style="padding:8px 16px" id="ca"></div>${slideHTML('Slide to close all', 'sell')}</div>`, {onMount: (w, L) => {
+    const paint = () => { const u = S.positions.reduce((s, p) => s + posUpnl(p), 0), fee = S.positions.reduce((s, p) => s + p.qty * (priceOf(p.sym) || 0) * FEE_PERP, 0);
+      w.querySelector('#ca').innerHTML = S.positions.map(p => { const x = posUpnl(p); return `<div class="kv"><span>${esc(base(p.sym))} ${p.side} ${p.lev}x</span><b class="num ${cls(x)}">${fmtSigned(x)}</b></div>`; }).join('')
+        + `<div class="kv" style="border-top:1px solid var(--line);margin-top:4px;padding-top:9px"><span>Closing fees</span><b class="num">${fmtUSD(fee)}</b></div><div class="kv"><span>Total profit / loss</span><b class="num ${cls(u)}">${fmtSigned(u)}</b></div>`; };
+    paint(); L.live = paint;
+    makeSlide(w.querySelector('.slide'), reset => {
+      const ps = S.positions.filter(p => priceOf(p.sym)); if (!ps.length){ reset(); return; }
+      const m = ps.reduce((s, p) => s + p.margin, 0); let r = 0;
+      for (const p of ps) r += closePosition(p, priceOf(p.sym), 'close');
+      save(); syncStream(); recordEquity(true); closeLayer(L); dirty();
+      openDone({title: `${ps.length} position${ps.length > 1 ? 's' : ''} closed`, pnl: r, rows: [['Margin released', fmtUSD(m)], ['Realized', fmtSigned(r), cls(r)]],
+        share: {sym: ps[0].sym, title: 'Closed all perps', pct: m ? r / m * 100 : 0, pnl: r, l1: ['Positions', String(ps.length)], l2: ['Margin', fmtUSD(m)]}});
     });
   }});
 }
 
+/* ---------- Success screen after a trade ---------- */
+function openDone({title, sub = '', pnl = null, rows = [], share = null}){
+  haptic([10, 40, 18]); beep();
+  const big = pnl != null ? `<div class="dn-pnl num ${cls(pnl)}">${fmtSigned(pnl)}</div>` : '';
+  openSheet(`<div class="done">
+    <svg class="dn-check" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="44"/><path d="M29 49l13 13 26-28"/></svg>
+    <h2>${esc(title)}</h2>${sub ? `<p class="sub">${sub}</p>` : ''}${big}
+    ${rows.length ? `<div class="pr-group dn-rows">${rows.map(([k, v, c = '']) => `<div class="kv"><span>${esc(k)}</span><b class="num ${c}">${v}</b></div>`).join('')}</div>` : ''}
+    <div class="dn-btns">${share ? `<button class="btn dark" data-dshare>${ICON.share || ''}Share</button>` : ''}<button class="btn gold" data-close>Done</button></div></div>`,
+  {cls: 'done-sheet', onMount: w => { const b = w.querySelector('[data-dshare]'); if (b) b.onclick = () => shareCard(share); }});
+}
+
+
 /* ---------- Share card (image) ---------- */
-function shareCard({sym, title, pct, pnl, l1, l2}){
+function shareCard({sym, title, pct, pnl, l1, l2, big, bigCol}){
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'), up = pct >= 0, col = up ? G : R, F = 'Figtree, -apple-system, Helvetica, Arial, sans-serif';
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
@@ -1557,7 +1712,8 @@ function shareCard({sym, title, pct, pnl, l1, l2}){
   g.beginPath(); g.moveTo(35, 16); g.bezierCurveTo(46, 23, 46, 36, 35, 43); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(11, 50); g.lineTo(53, 50); g.stroke(); g.restore();
   g.fillStyle = '#f5f5f7'; g.font = `700 54px ${F}`; g.fillText('caravel', 200, 146);
   g.fillStyle = '#8e8e93'; g.font = `500 44px ${F}`; g.fillText(title, 80, 400);
-  g.fillStyle = col; g.font = `300 210px ${F}`; g.fillText((up ? '+' : '') + nf(pct, 2) + '%', 70, 610);
+  if (big){ g.fillStyle = bigCol || ACC; let fs = 190; g.font = `600 ${fs}px ${F}`; while (g.measureText(big).width > W - 160 && fs > 80){ fs -= 10; g.font = `600 ${fs}px ${F}`; } g.fillText(big, 74, 600); }
+  else { g.fillStyle = col; g.font = `300 210px ${F}`; g.fillText((up ? '+' : '') + nf(pct, 2) + '%', 70, 610); }
   if (pnl != null){ g.font = `600 64px ${F}`; g.fillText(fmtSigned(pnl), 80, 710); }
   // mini line
   g.strokeStyle = col; g.lineWidth = 6; g.beginPath();
