@@ -234,25 +234,32 @@ const GSRC_KEY = 'caravel.gsrc', GMETA_KEY = 'caravel.gmeta';
 try { for (const s of JSON.parse(localStorage.getItem(GSRC_KEY) || '[]')) SRC[s] = 'g'; } catch {}
 const saveGSrc = () => { try { localStorage.setItem(GSRC_KEY, JSON.stringify(Object.keys(SRC).filter(isG))); } catch {} };
 // Coin names and the Gate.io listings that aren't crypto coins (tokenized stocks, indices, metals...). Refreshed weekly.
-let GMETA = {at: 0, x: [], n: {}}, GX = new Set();
-try { GMETA = Object.assign(GMETA, JSON.parse(localStorage.getItem(GMETA_KEY) || '{}')); GX = new Set(GMETA.x); } catch {}
+let GMETA = {at: 0, x: [], n: {}, s: null}, GX = new Set(), GSTOCK = new Set();
+try { GMETA = Object.assign(GMETA, JSON.parse(localStorage.getItem(GMETA_KEY) || '{}')); GX = new Set(GMETA.x); GSTOCK = new Set(GMETA.s || []); if (!GMETA.s) GMETA.at = 0; } catch {}
 async function gget(path){ const r = await fetch(GATE + path); if (!r.ok){ const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; } return r.json(); }
 let gmetaP = null, gAt = 0;
 function ensureGMeta(){
   if (Date.now() - GMETA.at < 7 * 864e5) return Promise.resolve();
   return gmetaP || (gmetaP = gget('/spot/currencies').then(rows => {
-    const x = [], n = {};
+    const x = [], n = {}, st = new Set();
     for (const c of rows){
       const a = c.currency;
+      // Tokenized stocks/ETFs (NVDAG, NVDAX, MSFTON…): remember the stock ticker, so Binance's versions (NVDAB, SOXLB) can be left out too
+      if (c.category && c.category.length) st.add(a.replace(/(ON|G|X)$/, ''));
       if ((c.category && c.category.length) || c.delisted || c.trade_disabled || /\dx ?(long|short)/i.test(c.name || '')) { x.push(a); continue; }
       if (c.name && c.name !== a && c.name.length <= 28 && /^[\x20-\x7e]+$/.test(c.name)) n[a] = c.name;
     }
-    GMETA = {at: Date.now(), x, n}; GX = new Set(x);
+    GMETA = {at: Date.now(), x, n, s: [...st]}; GX = new Set(x); GSTOCK = st;
     try { localStorage.setItem(GMETA_KEY, JSON.stringify(GMETA)); } catch {}
+    if (ALL){ ALL = ALL.filter(s => !notCoin(base(s), tickers[s])); dirty(); }
   }).catch(e => console.warn('gate meta', e)).finally(() => { gmetaP = null; }));
 }
 // Leveraged tokens (BTC3L, SOL5S), stablecoins and non-crypto listings are left out
 const gSkip = a => /\d[LS]$/.test(a) || /USD|^EUR/.test(a) || STABLE.test(a) || GX.has(a);
+// Things that aren't crypto coins, from either source: stablecoins (they sit at $1 all day, e.g. United Stables "U")
+// and Binance's tokenized stocks (a stock ticker + B, e.g. NVDAB, SOXLB)
+const pegged = t => t && t.high > 0 && t.high < 1.006 && t.low > 0.994;   // a whole day within 0.6% of $1
+const notCoin = (a, t) => STABLE.test(a) || /USD/.test(a) || pegged(t) || (/B$/.test(a) && GSTOCK.has(a.slice(0, -1)));
 function setGTick(s, x){
   const last = +x.last, chg = +x.change_percentage || 0;
   setTick(s, last, last / (1 + chg / 100), +x.high_24h, +x.low_24h, +x.quote_volume);
@@ -265,8 +272,9 @@ async function loadAll(force){
   let bOK = false;
   try {
     const rows = await api('/api/v3/ticker/24hr?type=MINI');
-    const list = rows.filter(r => r.symbol.endsWith('USDT') && +r.quoteVolume > 0 && !STABLE.test(base(r.symbol)) && !/USD/.test(base(r.symbol)))
-      .map(r => { const s = r.symbol; delete SRC[s]; setTick(s, +r.lastPrice, +r.openPrice, +r.highPrice, +r.lowPrice, +r.quoteVolume); return s; });
+    const list = rows.filter(r => r.symbol.endsWith('USDT') && +r.quoteVolume > 0)
+      .map(r => { const s = r.symbol; delete SRC[s]; setTick(s, +r.lastPrice, +r.openPrice, +r.highPrice, +r.lowPrice, +r.quoteVolume); return s; })
+      .filter(s => !notCoin(base(s), tickers[s]));
     ALL = [...list, ...(ALL || []).filter(isG)].sort((a, b) => (tickers[b]?.qv || 0) - (tickers[a]?.qv || 0));
     allAt = Date.now(); bOK = true; dirty();
   } catch (e){ console.warn('tickers', e); }
@@ -278,7 +286,7 @@ async function loadAll(force){
       const p = x.currency_pair; if (!p.endsWith('_USDT')) continue;
       const s = gsym(p), a = base(s);
       if (onB.has(s) || (!bOK && !isG(s)) || +x.quote_volume < GMIN_VOL || gSkip(a)) continue;
-      SRC[s] = 'g'; setGTick(s, x); add.push(s);
+      SRC[s] = 'g'; setGTick(s, x); if (!notCoin(a, tickers[s])) add.push(s);
     }
     ALL = [...onB, ...add].sort((a, b) => (tickers[b]?.qv || 0) - (tickers[a]?.qv || 0));
     allAt = gAt = Date.now(); saveGSrc(); dirty();
