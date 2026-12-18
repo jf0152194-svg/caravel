@@ -251,7 +251,7 @@ async function loadAll(force){
   let bOK = false;
   try {
     const rows = await api('/api/v3/ticker/24hr?type=MINI');
-    const list = rows.filter(r => r.symbol.endsWith('USDT') && +r.quoteVolume > 0 && !STABLE.test(base(r.symbol)))
+    const list = rows.filter(r => r.symbol.endsWith('USDT') && +r.quoteVolume > 0 && !STABLE.test(base(r.symbol)) && !/USD/.test(base(r.symbol)))
       .map(r => { const s = r.symbol; delete SRC[s]; setTick(s, +r.lastPrice, +r.openPrice, +r.highPrice, +r.lowPrice, +r.quoteVolume); return s; });
     ALL = [...list, ...(ALL || []).filter(isG)].sort((a, b) => (tickers[b]?.qv || 0) - (tickers[a]?.qv || 0));
     allAt = Date.now(); bOK = true; dirty();
@@ -1202,6 +1202,7 @@ function makeChart(box, msg, sym, onRange){
   const paint = fit => {
     if (!main || !data.length) return;
     const keep = fit ? null : ch.timeScale().getVisibleLogicalRange();
+    const pd = prec(data[data.length - 1].c); main.applyOptions({priceFormat: {type: 'price', precision: pd, minMove: 10 ** -pd}});  // small coins need more decimals on the price axis
     main.setData(ctype === 'candles' ? data.map(c => ({time: c.time, open: c.o, high: c.h, low: c.l, close: c.c})) : data.map(c => ({time: c.time, value: c.c})));
     extra.forEach(s => ch.removeSeries(s)); extra = [];
     const cl = data.map(c => c.c), m = S.mini;
