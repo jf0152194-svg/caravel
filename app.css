@@ -697,3 +697,10 @@ button.hist:active{background:var(--card2)}
 .draw-bar button.on{background:var(--card2);color:var(--acc)}
 .draw-bar button:disabled{opacity:.35}
 .draw-bar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Search: kind chips and recent header */
+.seg-chips{display:flex;gap:6px;margin:2px 0 4px}
+.seg-chips button{height:32px;padding:0 14px;border-radius:16px;background:var(--card2);color:var(--muted);font-size:13px;font-weight:600}
+.seg-chips button.on{background:var(--text);color:#000}
+.sr-h{display:flex;align-items:center;justify-content:space-between}
+.sr-h button{font-size:13px;font-weight:600;color:var(--acc)}

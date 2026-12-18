@@ -2407,25 +2407,43 @@ function shareCard({sym, title, pct, pnl, l1, l2, big, bigCol}){
 }
 function roundRect(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
-/* ---------- Search ---------- */
+/* ---------- Search: coins and perps in one list ---------- */
 function openSearch(){
-  openSheet(`<div class="pg-top" style="margin:0 -16px 6px"><button class="ib" data-close aria-label="Close">${ICON.back}</button><label class="srch" style="flex:1"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="sq" placeholder="Search coins" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search"></label></div><div id="sr"></div>`, {full: true, onMount: w => {
+  let kind = 'all';
+  openSheet(`<div class="pg-top" style="margin:0 -16px 6px"><button class="ib" data-close aria-label="Close">${ICON.back}</button><label class="srch" style="flex:1"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="sq" placeholder="Search coins and perps" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search"></label></div>
+    <div class="seg-chips" id="sk">${[['all', 'All'], ['coin', 'Coins'], ['perp', 'Perps']].map(([k, l]) => `<button data-sk="${k}" class="${k === kind ? 'on' : ''}">${l}</button>`).join('')}</div><div id="sr"></div>`, {full: true, onMount: w => {
     const inp = w.querySelector('#sq'), out = w.querySelector('#sr');
+    const perpRow = s => rowCoin(s, {lev: levCap(base(s)), sub: esc(base(s)) + ' · Perp', tap: 'perp'});
+    const rows = (s, perp) => perp ? perpRow(s) : rowCoin(s);
     const paint = () => {
-      const q = inp.value.trim().toUpperCase(), all = ALL || accountSymbols();
+      const q = inp.value.trim().toUpperCase(), all = ALL || accountSymbols(), wantC = kind !== 'perp', wantP = kind !== 'coin';
+      const perps = PERPS.map(x => x + 'USDT');
       if (!q){
-        const top = all.filter(s => tickers[s]).slice(0, 12), gain = [...all].filter(s => tickers[s]?.qv > 5e6).sort((a, b) => tickers[b].chg - tickers[a].chg).slice(0, 5);
-        out.innerHTML = `<h2 class="h2" style="margin-top:10px">Trending</h2>${top.length ? top.map((s, i) => rowCoin(s, {rank: i < 3 ? i + 1 : 0, sub: 'Vol $' + fmtBig(tickers[s].qv)})).join('') : skeletonRows()}
-          ${gain.length ? `<h2 class="h2">Top gainers</h2>${gain.map(s => rowCoin(s)).join('')}` : ''}`;
+        const rec = S.recent.filter(r => r.p ? wantP : wantC).slice(0, 6);
+        const pool = kind === 'perp' ? perps : all;
+        const top = pool.filter(s => tickers[s]).sort((a, b) => kind === 'perp' ? tickers[b].qv - tickers[a].qv : 0).slice(0, 12), gain = [...pool].filter(s => tickers[s]?.qv > 5e6).sort((a, b) => tickers[b].chg - tickers[a].chg).slice(0, 5);
+        out.innerHTML = (rec.length ? `<h2 class="h2 sr-h" style="margin-top:10px">Recent <button data-sclear>Clear</button></h2>${rec.map(r => rows(r.s, r.p)).join('')}` : '')
+          + `<h2 class="h2" style="margin-top:10px">${kind === 'perp' ? 'Most traded perps' : 'Trending'}</h2>${top.length ? top.map((s, i) => kind === 'perp' ? perpRow(s) : rowCoin(s, {rank: i < 3 ? i + 1 : 0, sub: 'Vol $' + fmtBig(tickers[s].qv)})).join('') : skeletonRows()}
+          ${gain.length ? `<h2 class="h2">Top gainers</h2>${gain.map(s => rows(s, kind === 'perp')).join('')}` : ''}`;
         return;
       }
-      const res = all.filter(s => base(s).includes(q) || nameOf(base(s)).toUpperCase().includes(q))
-        .sort((a, b) => (base(b) === q) - (base(a) === q) || base(b).startsWith(q) - base(a).startsWith(q) || (tickers[b]?.qv || 0) - (tickers[a]?.qv || 0)).slice(0, 30);
-      out.innerHTML = res.length ? res.map(s => rowCoin(s)).join('') : `<div class="empty"><b>No coins found</b>Try a ticker like BTC or SOL.</div>`;
+      const hit = s => base(s).includes(q) || nameOf(base(s)).toUpperCase().includes(q);
+      const rank = (a, b) => (base(b) === q) - (base(a) === q) || base(b).startsWith(q) - base(a).startsWith(q) || (tickers[b]?.qv || 0) - (tickers[a]?.qv || 0);
+      const syms = [...new Set([...(wantC ? all : []), ...(wantP ? perps : [])])].filter(hit).sort(rank).slice(0, 30);
+      // a coin and its perp sit next to each other
+      const html = syms.flatMap(s => [wantC && all.includes(s) ? rowCoin(s) : '', wantP && PERPS.includes(base(s)) ? perpRow(s) : '']).join('');
+      out.innerHTML = html || `<div class="empty"><b>Nothing found</b>Try a ticker like BTC or a name like Solana.</div>`;
     };
     inp.addEventListener('input', paint);
-    out.addEventListener('click', e => { const c = e.target.closest('[data-coin]'); if (!c) return; const s = c.dataset.coin; closeLayer(); setTimeout(() => openToken(s), 60); });
-    paint(); loadAll().then(paint);
+    w.querySelector('#sk').addEventListener('click', e => { const b = e.target.closest('[data-sk]'); if (!b) return; kind = b.dataset.sk; w.querySelectorAll('[data-sk]').forEach(x => x.classList.toggle('on', x === b)); haptic(); paint(); });
+    out.addEventListener('click', e => {
+      if (e.target.closest('[data-sclear]')){ S.recent = []; save(); paint(); return; }
+      const c = e.target.closest('[data-coin],[data-perp]'); if (!c) return;
+      const perp = 'perp' in c.dataset, s = perp ? c.dataset.perp : c.dataset.coin;
+      S.recent = [{s, p: perp}, ...S.recent.filter(r => !(r.s === s && r.p === perp))].slice(0, 12); save();
+      closeLayer(); setTimeout(() => (perp ? openPerp : openToken)(s), 60);
+    });
+    paint(); loadAll().then(paint); Promise.resolve(loadTickers(PERPS.map(x => x + 'USDT'))).catch(() => {});
     setTimeout(() => inp.focus(), 350);
   }});
 }
