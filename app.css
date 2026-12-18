@@ -681,3 +681,19 @@ button.hist:active{background:var(--card2)}
 .gh-row b{font-size:16px}
 .gh-note{font-size:12px;color:var(--muted);margin:12px 4px 4px}
 @media (prefers-reduced-motion:reduce){.gh-line,.gh-wait{animation:none}}
+
+/* Indicators legend, sheet and drawing tools */
+.ind-legend{position:absolute;left:12px;top:4px;z-index:4;display:flex;flex-wrap:wrap;gap:4px;max-width:70%}
+.ind-chip{display:flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:11px;background:rgba(28,28,30,.72);backdrop-filter:blur(8px);font-size:11px;font-weight:600;color:var(--muted)}
+.ind-chip i{width:7px;height:7px;border-radius:50%}
+.ind-row{gap:12px} .ind-dot{width:10px;height:10px;border-radius:50%;flex:none}
+.pr-h{font-size:12px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.04em;margin:14px 4px 6px}
+.draw-svg{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:visible}
+.draw-svg.on{pointer-events:auto;touch-action:none;cursor:crosshair}
+.draw-svg text{fill:var(--acc);font-size:10px;font-weight:600}
+.draw-svg circle{fill:#000;stroke:var(--acc);stroke-width:2}
+.draw-bar{position:absolute;left:50%;bottom:36px;transform:translateX(-50%);z-index:5;display:flex;gap:2px;padding:4px;border-radius:18px;background:rgba(28,28,30,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 6px 24px rgba(0,0,0,.4)}
+.draw-bar button{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:46px;padding:5px 4px 4px;border-radius:14px;color:var(--muted);font-size:10px;font-weight:600}
+.draw-bar button.on{background:var(--card2);color:var(--acc)}
+.draw-bar button:disabled{opacity:.35}
+.draw-bar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

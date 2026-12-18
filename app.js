@@ -45,6 +45,8 @@ const nameOf = a => NAMES[a] || GMETA.n[a] || a;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const T = ms => Math.floor(ms / 1000) - new Date(ms).getTimezoneOffset() * 60;  // chart shows local time
 const ICON = {
+  fx: '<svg viewBox="0 0 24 24"><path d="M14 4h-1.5A2.5 2.5 0 0 0 10 6.5V20M7 10h6"/><path d="m15 12 5 6m0-6-5 6"/></svg>',
+  pencil: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>',
   eye: '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
   eyeoff: '<svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.5 4.5-1.2"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
   brush: '<svg viewBox="0 0 24 24"><path d="M9.5 14.5 19 5a2 2 0 0 1 2.8 2.8l-9.5 9.5"/><path d="M7.5 14.5c-2 0-3.5 1.6-3.5 3.5 0 1.2-.7 2-2 2.5 1 .8 2.6 1.5 4.5 1.5 2.8 0 4.5-2 4.5-4.5a3 3 0 0 0-3.5-3z"/></svg>',
@@ -224,7 +226,7 @@ const defaultState = () => ({
   osc: {id: 'osc', type: 'rsi', p: {len: 14}, color: '#a78bfa', on: true},
   ctype: 'line', scale: 'normal', theme: 'dark', positions: [], mode: 'spot', lev: 10, eqHist: [], pnlRange: '1D',
   smart: [], streak: {n: 0, last: '', best: 0}, badges: [], league: [], calm: false,
-  recurring: [], notes: {}, mini: {ema20: false, ema50: false, bb: false, vol: false}, range: '1D', sound: true,
+  recurring: [], notes: {}, mini: {ema20: false, ema50: false, bb: false, vol: false}, recent: [], range: '1D', sound: true,
   look: {}
 });
 let S;
@@ -234,6 +236,8 @@ try { S = Object.assign(defaultState(), JSON.parse(localStorage.getItem(STORE) |
   if (!S.holdings || typeof S.holdings !== 'object') S.holdings = {};
   if (!S.notes || typeof S.notes !== 'object' || Array.isArray(S.notes)) S.notes = {};
   if (!S.mini || typeof S.mini !== 'object') S.mini = defaultState().mini;
+  if (!Array.isArray(S.recent)) S.recent = [];
+  if (!S.drawings || typeof S.drawings !== 'object' || Array.isArray(S.drawings)) S.drawings = {};
   if (!['Live', '1H', '1D', '1W', '1M', '1Y'].includes(S.range)) S.range = '1D';
   if (!['Live', '1D', '1W', '1M', 'All'].includes(S.pnlRange)) S.pnlRange = '1D';
   if (!S.watch.length) S.watch = [...DEFAULT_WATCH];
@@ -1556,6 +1560,8 @@ function makeChart(box, msg, sym, onRange){
     handleScale: {mouseWheel: true, pinch: true, axisPressedMouseMove: {time: true, price: true}, axisDoubleClickReset: true},
     kineticScroll: {touch: true, mouse: false}});
   // dragging the price axis up/down stretches or squeezes the chart; "Auto" puts it back
+  const legend = document.createElement('div'); legend.className = 'ind-legend'; box.appendChild(legend);
+  legend.addEventListener('click', e => { if (e.target.closest('[data-indchip]')){ e.stopPropagation(); box.dispatchEvent(new CustomEvent('open-ind', {bubbles: true})); } });
   const ax = document.createElement('button'); ax.className = 'ax-auto'; ax.textContent = 'Auto'; ax.hidden = true; box.appendChild(ax);
   let yz = 1;  // touch stretch of the price axis (the mouse uses the chart's own axis drag)
   const axCheck = () => { ax.hidden = ch.priceScale('right').options().autoScale !== false && Math.abs(yz - 1) < .01; };
@@ -1626,14 +1632,35 @@ function makeChart(box, msg, sym, onRange){
     main.setData(bars());
     if (ctype !== 'candles') lineColour();
     extra.forEach(s => ch.removeSeries(s)); extra = [];
-    const cl = data.map(c => c.c), m = S.mini;
-    const line = (vals, color, w = 1.5) => { const s = ch.addLineSeries({color, lineWidth: w, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false});
-      s.setData(vals.map((v, i) => v == null ? null : {time: data[i].time, value: v}).filter(Boolean)); extra.push(s); };
-    if (m.ema20) line(emaArr(cl, 20), '#f5b041');
-    if (m.ema50) line(emaArr(cl, 50), '#5dade2');
-    if (m.bb){ const b = bbArr(cl, 20, 2); line(b.up, 'rgba(127,156,245,.8)', 1); line(b.mid, 'rgba(127,156,245,.45)', 1); line(b.lo, 'rgba(127,156,245,.8)', 1); }
+    const cl = data.map(c => c.c), m = S.mini, t = i => data[i].time;
+    const line = (vals, color, w = 1.5, scale) => { const s = ch.addLineSeries({color, lineWidth: w, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, ...(scale ? {priceScaleId: scale} : {})});
+      s.setData(vals.map((v, i) => v == null ? null : {time: t(i), value: v}).filter(Boolean)); extra.push(s); return s; };
+    for (const d of IND.filter(d => !d.pane && m[d.k])){
+      if (d.k === 'bb'){ const b = bbArr(cl, 20, 2); line(b.up, d.c, 1); line(b.mid, d.c + '80', 1); line(b.lo, d.c, 1); }
+      else if (d.k === 'vwap') line(vwapArr(data), d.c);
+      else line(d.ma === 'sma' ? smaArr(cl, d.nn) : emaArr(cl, d.nn), d.c);
+    }
     if (m.vol){ const s = ch.addHistogramSeries({priceScaleId: 'vol', priceFormat: {type: 'volume'}, priceLineVisible: false, lastValueVisible: false});
-      ch.priceScale('vol').applyOptions({scaleMargins: {top: .82, bottom: 0}}); s.setData(data.map(c => ({time: c.time, value: c.v, color: c.c >= c.o ? 'rgba(61,214,140,.35)' : 'rgba(255,107,107,.35)'}))); extra.push(s); }
+      s.setData(data.map(c => ({time: c.time, value: c.v, color: c.c >= c.o ? 'rgba(61,214,140,.35)' : 'rgba(255,107,107,.35)'}))); extra.push(s); }
+    // RSI and MACD sit in their own band under the price, one band each
+    const panes = IND.filter(d => d.pane && m[d.k]);
+    box.parentNode.style.height = panes.length ? 340 + panes.length * 80 + 'px' : '';  // each band under the price adds height, the price keeps its room
+    const band = panes.length ? 80 / (340 + panes.length * 80) : 0, low = panes.length * band;
+    ch.priceScale('right').applyOptions({scaleMargins: {top: .1, bottom: (m.vol ? .1 : .08) + low}});
+    if (m.vol) ch.priceScale('vol').applyOptions({scaleMargins: {top: 1 - low - .14, bottom: low + .01}});
+    panes.forEach((d, j) => {
+      const id = 'p_' + d.k, margins = {top: 1 - (j + 1) * band + .03, bottom: j * band};
+      if (d.k === 'rsi'){
+        const s = line(rsiArr(cl, 14), d.c, 1.5, id); s.applyOptions({autoscaleInfoProvider: () => ({priceRange: {minValue: 0, maxValue: 100}})});
+        for (const v of [30, 70]) s.createPriceLine({price: v, color: 'rgba(255,255,255,.18)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false});
+      } else {
+        const md = macdArr(cl), h = ch.addHistogramSeries({priceScaleId: id, priceLineVisible: false, lastValueVisible: false});
+        h.setData(md.hist.map((v, i) => v == null ? null : {time: t(i), value: v, color: v >= 0 ? 'rgba(61,214,140,.5)' : 'rgba(255,107,107,.5)'}).filter(Boolean)); extra.push(h);
+        line(md.macd, d.c, 1.5, id); line(md.sig, '#c39bd3', 1.2, id);
+      }
+      ch.priceScale(id).applyOptions({scaleMargins: margins, visible: false});
+    });
+    legend.innerHTML = IND.filter(d => m[d.k]).map(d => `<button class="ind-chip" data-indchip="${d.k}"><i style="background:${d.c}"></i>${d.short || d.n}</button>`).join('');
     if (fit) ch.timeScale().fitContent(); else if (keep) ch.timeScale().setVisibleLogicalRange(keep);
   };
   // Heikin-Ashi smooths candles: each one averages the last, so trends read more clearly
@@ -1764,7 +1791,7 @@ function makeChart(box, msg, sym, onRange){
 
   build();
   return {
-    load, ch, get data(){ return data; }, get ctype(){ return ctype; },
+    load, ch, get data(){ return data; }, get main(){ return main; }, get ctype(){ return ctype; },
     toggle(){ ctype = ctype === 'line' ? 'candles' : 'line'; S.ctype = ctype; save(); build(); },
     repaint: () => paint(false),
     setLevels(fn){ getLevels = () => { try { return fn() || []; } catch (e){ console.warn(e); return []; } }; sig = ''; },
@@ -1773,6 +1800,28 @@ function makeChart(box, msg, sym, onRange){
 }
 function emaArr(v, n){ const o = new Array(v.length).fill(null), k = 2 / (n + 1); let p = null, s = 0;
   for (let i = 0; i < v.length; i++){ if (p == null){ s += v[i]; if (i === n - 1){ p = s / n; o[i] = p; } } else { p = v[i] * k + p * (1 - k); o[i] = p; } } return o; }
+function smaArr(v, n){ const o = new Array(v.length).fill(null); let s = 0;
+  for (let i = 0; i < v.length; i++){ s += v[i]; if (i >= n) s -= v[i - n]; if (i >= n - 1) o[i] = s / n; } return o; }
+function vwapArr(d){ let pv = 0, vv = 0; return d.map(c => { const tp = (c.h + c.l + c.c) / 3; pv += tp * c.v; vv += c.v; return vv ? pv / vv : null; }); }
+function rsiArr(v, n){ const o = new Array(v.length).fill(null); let g = 0, l = 0;
+  for (let i = 1; i < v.length; i++){ const d = v[i] - v[i - 1], up = Math.max(d, 0), dn = Math.max(-d, 0);
+    if (i <= n){ g += up / n; l += dn / n; if (i < n) continue; } else { g = (g * (n - 1) + up) / n; l = (l * (n - 1) + dn) / n; }
+    o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } return o; }
+function macdArr(v){ const a = emaArr(v, 12), b = emaArr(v, 26), macd = v.map((_, i) => a[i] != null && b[i] != null ? a[i] - b[i] : null);
+  const st = macd.findIndex(x => x != null), sg = st < 0 ? [] : emaArr(macd.slice(st), 9), sig = macd.map((_, i) => i >= st && st >= 0 ? sg[i - st] : null);
+  return {macd, sig, hist: macd.map((x, i) => x != null && sig[i] != null ? x - sig[i] : null)}; }
+/* Indicators: hidden until you add one from the chart's fx button. pane = drawn in its own band under the price. */
+const IND = [
+  {k: 'sma20', n: 'Simple moving average 20', short: 'SMA 20', ma: 'sma', nn: 20, c: '#f7dc6f', g: 'Trend', d: 'Average of the last 20 closes. Price above it often means an uptrend.'},
+  {k: 'ema20', n: 'Exponential moving average 20', short: 'EMA 20', nn: 20, c: '#f5b041', g: 'Trend', d: 'Like the SMA, but recent prices count more, so it reacts faster.'},
+  {k: 'ema50', n: 'Exponential moving average 50', short: 'EMA 50', nn: 50, c: '#5dade2', g: 'Trend', d: 'The medium-term trend.'},
+  {k: 'ema200', n: 'Exponential moving average 200', short: 'EMA 200', nn: 200, c: '#af7ac5', g: 'Trend', d: 'The long-term trend many traders watch.'},
+  {k: 'bb', n: 'Bollinger Bands', short: 'BB', c: '#7f9cf5', g: 'Volatility', d: 'A band 2 standard deviations around the 20-bar average. Wide bands mean big moves.'},
+  {k: 'vwap', n: 'VWAP', short: 'VWAP', c: '#48c9b0', g: 'Volume', d: 'Average price weighted by volume, over the range on screen.'},
+  {k: 'vol', n: 'Volume', short: 'Vol', c: '#8e8e93', g: 'Volume', d: 'How much was traded in each bar.'},
+  {k: 'rsi', n: 'Relative strength index (RSI 14)', short: 'RSI', pane: true, c: '#f5b041', g: 'Momentum', d: 'From 0 to 100. Above 70 is often called overbought, under 30 oversold.'},
+  {k: 'macd', n: 'MACD (12, 26, 9)', short: 'MACD', pane: true, c: '#5dade2', g: 'Momentum', d: 'Gap between a fast and a slow average. Crossing its signal line hints at a change in momentum.'},
+];
 function bbArr(v, n, m){ const mid = [], up = [], lo = [];
   for (let i = 0; i < v.length; i++){ if (i < n - 1){ mid.push(null); up.push(null); lo.push(null); continue; }
     const w = v.slice(i - n + 1, i + 1), a = w.reduce((s, x) => s + x, 0) / n, sd = Math.sqrt(w.reduce((s, x) => s + (x - a) ** 2, 0) / n);
@@ -1786,8 +1835,8 @@ function marketTop(sym, perp){
     <button class="ib" data-mk="star" aria-label="Watchlist" style="${watched ? 'color:var(--acc)' : ''}">${ICON.star.replace('<svg', `<svg style="fill:${watched ? 'currentColor' : 'none'}"`)}</button>
     <button class="ib" data-mk="more" aria-label="More">${ICON.more}</button></div>
     <div id="mk-px"><div class="big-price num">${priceOf(sym) ? '$' + fmtP(priceOf(sym)) : '$—'}</div><div class="chg num" style="font-weight:600;margin-top:2px">&nbsp;</div></div>
-    <div class="chart-box"><div class="ch"></div><div class="chart-msg">Loading chart…</div></div>
-    <div class="ch-bar">${Object.keys(RANGES).map(r => `<button data-rg="${r}" class="${r === S.range ? 'on' : ''}${r === 'Live' ? ' live' : ''}">${r === 'Live' ? '<i class="ldot"></i>' : ''}${r}</button>`).join('')}<span class="sp"></span><button class="ico" data-mk="ctype" aria-label="Line or candles">${S.ctype === 'candles' ? ICON.line : ICON.candle}</button></div>
+    <div class="chart-box"><div class="ch"></div><div class="chart-msg">Loading chart…</div><div class="draw-bar" hidden></div></div>
+    <div class="ch-bar">${Object.keys(RANGES).map(r => `<button data-rg="${r}" class="${r === S.range ? 'on' : ''}${r === 'Live' ? ' live' : ''}">${r === 'Live' ? '<i class="ldot"></i>' : ''}${r}</button>`).join('')}<span class="sp"></span><button class="ico${IND.some(d => S.mini[d.k]) ? ' on' : ''}" data-mk="ind" aria-label="Indicators">${ICON.fx}</button><button class="ico" data-mk="draw" aria-label="Draw on the chart">${ICON.pencil}</button><button class="ico" data-mk="ctype" aria-label="Line or candles">${S.ctype === 'candles' ? ICON.line : ICON.candle}</button></div>
     <p class="chart-hint">Pinch or drag the time scale to zoom · swipe sideways to go back · drag the price scale to stretch · hold to read a price · double tap to reset</p>`;
 }
 function wireMarket(w, L, sym, perp, paintLive){
@@ -1812,8 +1861,11 @@ function wireMarket(w, L, sym, perp, paintLive){
   });
   box.addEventListener('touchend', () => { hover = false; setTimeout(showPx, 50); });
   chart.load(S.range);
+  const draw = drawLayer(chart, box, w.querySelector('.draw-bar'), sym);
+  const indBtn = w.querySelector('[data-mk="ind"]'), openInd = () => indicatorSheet(chart, () => indBtn.classList.toggle('on', IND.some(d => S.mini[d.k])));
+  box.addEventListener('open-ind', openInd);
   EXTRA.add(sym); syncStream();
-  L.onClose = () => { chart.destroy(); EXTRA.delete(sym); syncStream(); };
+  L.onClose = () => { draw.destroy(); chart.destroy(); EXTRA.delete(sym); syncStream(); };
   L.live = () => { showPx(); paintLive(); };
   w.addEventListener('click', e => {
     const rg = e.target.closest('[data-rg]');
@@ -1821,6 +1873,8 @@ function wireMarket(w, L, sym, perp, paintLive){
     const mk = e.target.closest('[data-mk]'); if (!mk) return;
     const k = mk.dataset.mk;
     if (k === 'ctype'){ chart.toggle(); mk.innerHTML = chart.ctype === 'candles' ? ICON.line : ICON.candle; }
+    else if (k === 'ind') openInd();
+    else if (k === 'draw'){ const on = draw.toggle(); mk.classList.toggle('on', on); }
     else if (k === 'star'){
       const on = !S.watch.includes(sym); S.watch = on ? [...S.watch, sym] : S.watch.filter(s => s !== sym); save();
       mk.style.color = on ? 'var(--acc)' : ''; mk.querySelector('svg').style.fill = on ? 'currentColor' : 'none'; haptic(); toast(on ? `${base(sym)} added to your watchlist.` : `${base(sym)} removed from your watchlist.`, 'ok');
@@ -1830,17 +1884,101 @@ function wireMarket(w, L, sym, perp, paintLive){
 }
 function chartMenu(sym, perp, chart){
   const a = base(sym), m = S.mini;
-  const tg = (k, l) => `<button class="pr-row" data-ind="${k}"><span class="pr-l">${l}</span><span class="toggle${m[k] ? ' on' : ''}"><i></i></span></button>`;
   openSheet(`<header><h2>${esc(a)} chart</h2><button class="x-btn" data-close aria-label="Close">×</button></header><div class="pr">
-    <div class="pr-group">${tg('ema20', 'EMA 20')}${tg('ema50', 'EMA 50')}${tg('bb', 'Bollinger Bands')}${tg('vol', 'Volume')}</div>
+    <div class="pr-group"><button class="pr-row" data-cm="ind"><span class="pr-l">Indicators<small>${IND.filter(d => m[d.k]).map(d => d.short).join(', ') || 'None on the chart'}</small></span></button></div>
     <div class="pr-group"><button class="pr-row" data-cm="swap"><span class="pr-l">${perp ? `Buy or sell ${esc(a)} (spot)` : `Trade ${esc(a)} with leverage`}<small>${perp ? 'Own the coin, no leverage' : PERPS.includes(a) ? 'Long or short, up to ' + levCap(a) + 'x' : 'Not available for this coin'}</small></span></button></div></div>`,
   {onMount: w => w.addEventListener('click', e => {
-    const i = e.target.closest('[data-ind]');
-    if (i){ m[i.dataset.ind] = !m[i.dataset.ind]; save(); i.querySelector('.toggle').classList.toggle('on', m[i.dataset.ind]); chart.repaint(); return; }
     const c = e.target.closest('[data-cm]'); if (!c) return;
+    if (c.dataset.cm === 'ind'){ closeLayer(); setTimeout(() => indicatorSheet(chart), 60); }
     else if (perp){ closeLayer(); openToken(sym); }
     else if (PERPS.includes(a)){ closeLayer(); openPerp(sym); }
   })});
+}
+
+/* ---------- Indicators sheet: search, short explanation, one switch each ---------- */
+function indicatorSheet(chart, onChange){
+  const m = S.mini;
+  const row = d => `<button class="pr-row ind-row" data-ind="${d.k}"><i class="ind-dot" style="background:${d.c}"></i><span class="pr-l">${d.n}<small>${d.d}</small></span><span class="toggle${m[d.k] ? ' on' : ''}"><i></i></span></button>`;
+  openSheet(`<header><h2>Indicators</h2><button class="x-btn" data-close aria-label="Close">×</button></header>
+    <label class="srch" style="margin:4px 0 12px"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="iq" placeholder="Search indicators" autocomplete="off" spellcheck="false"></label>
+    <div class="pr" id="il"></div>`, {onMount: w => {
+    const list = w.querySelector('#il'), q = w.querySelector('#iq');
+    const paint = () => {
+      const t = q.value.trim().toLowerCase(), hit = IND.filter(d => !t || (d.n + ' ' + d.short + ' ' + d.g + ' ' + d.d).toLowerCase().includes(t));
+      const groups = [...new Set(hit.map(d => d.g))];
+      list.innerHTML = groups.length ? groups.map(g => `<h3 class="pr-h">${g}</h3><div class="pr-group">${hit.filter(d => d.g === g).map(row).join('')}</div>`).join('') : `<div class="empty"><b>No indicator found</b>Try RSI, EMA or volume.</div>`;
+    };
+    q.addEventListener('input', paint); paint();
+    list.addEventListener('click', e => {
+      const i = e.target.closest('[data-ind]'); if (!i) return;
+      m[i.dataset.ind] = !m[i.dataset.ind]; save(); haptic();
+      i.querySelector('.toggle').classList.toggle('on', m[i.dataset.ind]); chart.repaint(); onChange && onChange();
+    });
+  }});
+}
+
+/* ---------- Drawings: horizontal line, trend line and box, saved per coin (S.drawings) ---------- */
+const DRAW_TOOLS = [['h', 'Line', '<svg viewBox="0 0 24 24"><path d="M3 12h18"/><circle cx="12" cy="12" r="2"/></svg>'], ['trend', 'Trend', '<svg viewBox="0 0 24 24"><path d="M4 19 20 5"/><circle cx="4" cy="19" r="2"/><circle cx="20" cy="5" r="2"/></svg>'], ['rect', 'Box', '<svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1.5"/></svg>']];
+function drawLayer(chart, box, bar, sym){
+  if (!chart.ch) return {toggle(){ return false; }, destroy(){}};
+  const ts = chart.ch.timeScale(), NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'draw-svg'); box.appendChild(svg);
+  const list = () => (S.drawings[sym] = (Array.isArray(S.drawings[sym]) ? S.drawings[sym] : []).filter(d => d && ['h', 'trend', 'rect'].includes(d.k)));
+  let tool = null, open = false, temp = null, a = null, raf = 0;
+  // time <-> x through the bar index, so a drawing stays put when you change the range
+  const xOf = t => { const d = chart.data; if (!d.length) return null;
+    let lo = 0, hi = d.length - 1; while (lo < hi){ const mid = (lo + hi + 1) >> 1; if (d[mid].time <= t) lo = mid; else hi = mid - 1; }
+    const step = d.length > 1 ? d[d.length - 1].time - d[d.length - 2].time : 60, nx = d[lo + 1] ? d[lo + 1].time - d[lo].time : step;
+    return ts.logicalToCoordinate(lo + (t - d[lo].time) / (nx || step)); };
+  const tOf = x => { const d = chart.data, lg = ts.coordinateToLogical(x); if (lg == null || !d.length) return null;
+    const i = clamp(Math.floor(lg), 0, d.length - 1), step = d.length > 1 ? d[d.length - 1].time - d[d.length - 2].time : 60; return d[i].time + (lg - i) * step; };
+  const yOf = p => chart.main ? chart.main.priceToCoordinate(p) : null, pOf = y => chart.main ? chart.main.coordinateToPrice(y) : null;
+  const shape = (d, preview) => {
+    const W = box.clientWidth - (chart.ch.priceScale('right').width() || 0), y1 = yOf(d.p1);
+    if (y1 == null) return '';
+    const st = `stroke="${preview ? 'var(--acc2)' : 'var(--acc)'}"`;
+    if (d.k === 'h') return `<line x1="0" x2="${W}" y1="${y1}" y2="${y1}" ${st} stroke-width="1.5"/><text x="${W - 4}" y="${y1 - 5}" text-anchor="end">${fmtP(d.p1)}</text>`;
+    const x1 = xOf(d.t1), x2 = xOf(d.t2), y2 = yOf(d.p2); if (x1 == null || x2 == null || y2 == null) return '';
+    if (d.k === 'trend') return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${st} stroke-width="2" stroke-linecap="round"/>${open ? `<circle cx="${x1}" cy="${y1}" r="4"/><circle cx="${x2}" cy="${y2}" r="4"/>` : ''}`;
+    return `<rect x="${Math.min(x1, x2)}" y="${Math.min(y1, y2)}" width="${Math.abs(x2 - x1)}" height="${Math.abs(y2 - y1)}" ${st} stroke-width="1.5" fill="rgba(239,196,88,.1)" rx="2"/>`;
+  };
+  let last = '';
+  const frame = () => { raf = requestAnimationFrame(frame); const ds = S.drawings[sym]; if (!temp && !(ds && ds.length) && !last) return;
+    const h = list().map(d => shape(d)).join('') + (temp ? shape(temp, true) : ''); if (h !== last){ svg.innerHTML = h; last = h; } };
+  raf = requestAnimationFrame(frame);
+  const paintBar = () => {
+    bar.innerHTML = DRAW_TOOLS.map(([k, l, ic]) => `<button data-dt="${k}" class="${tool === k ? 'on' : ''}" aria-label="${l}">${ic}<span>${l}</span></button>`).join('')
+      + `<button data-dt="undo" aria-label="Undo"${list().length ? '' : ' disabled'}><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg><span>Undo</span></button>`
+      + `<button data-dt="clear" aria-label="Clear"${list().length ? '' : ' disabled'}><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span>Clear</span></button>`;
+    svg.classList.toggle('on', !!tool);
+  };
+  bar.addEventListener('click', e => {
+    const b = e.target.closest('[data-dt]'); if (!b) return; e.stopPropagation(); haptic();
+    const k = b.dataset.dt;
+    if (k === 'undo'){ list().pop(); save(); }
+    else if (k === 'clear'){ S.drawings[sym] = []; save(); toast('Drawings cleared.', 'ok'); }
+    else tool = tool === k ? null : k;
+    paintBar();
+  });
+  const pt = e => { const r = box.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; };
+  svg.addEventListener('pointerdown', e => {
+    if (!tool) return; e.preventDefault(); e.stopPropagation(); svg.setPointerCapture(e.pointerId);
+    const p = pt(e), t = tOf(p.x), pr = pOf(p.y); if (pr == null) return;
+    a = {x: p.x, y: p.y}; temp = {k: tool, t1: t, p1: pr, t2: t, p2: pr};
+  });
+  svg.addEventListener('pointermove', e => { if (!temp) return; e.preventDefault(); const p = pt(e), t = tOf(p.x), pr = pOf(p.y); if (pr == null) return;
+    if (temp.k === 'h') temp.p1 = pr; else { temp.t2 = t; temp.p2 = pr; } });
+  const end = e => {
+    if (!temp) return; const d = temp, p = pt(e); temp = null;
+    if (d.k !== 'h' && Math.hypot(p.x - a.x, p.y - a.y) < 12) return;
+    const keep = {k: d.k, p1: +d.p1.toPrecision(8)}; if (d.k !== 'h') Object.assign(keep, {t1: Math.round(d.t1), t2: Math.round(d.t2), p2: +d.p2.toPrecision(8)});
+    list().push(keep); save(); haptic(); tool = null; paintBar();  // one drawing per pick, then the chart moves again
+  };
+  svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', () => { temp = null; });
+  return {
+    toggle(){ open = !open; bar.hidden = !open; if (!open) tool = null; paintBar(); return open; },
+    destroy(){ cancelAnimationFrame(raf); }
+  };
 }
 
 /* ---------- Lines on the chart (entry, TP, SL, liquidation, orders) ---------- */
