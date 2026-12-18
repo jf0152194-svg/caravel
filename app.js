@@ -196,11 +196,11 @@ function closeModal(){ if (MODAL) closeLayer(MODAL); MODAL = null; }
 /* ---------------- Saved state ---------------- */
 const STORE = 'nova.v1';
 /* ---------- Appearance (backgrounds, accent, chart look, Home layout, text, sounds) ---------- */
-const LOOK_DEF = () => ({bg: 'aurora', acc: 'gold', line: 'area', candle: 'candles', w: 2, lcol: 'white', grid: true, cs: 'classic',
+const LOOK_DEF = () => ({bg: 'glow', acc: 'gold', line: 'area', candle: 'candles', w: 2, lcol: 'white', grid: true, cs: 'classic',
   home: [['cash', true], ['league', true], ['alloc', true], ['tokens', true], ['perps', true], ['mood', true], ['watch', true]], hide: false,
   banLive: false, ring: true, fs: 'M', dense: false, snd: 'soft', hap: true});
 const ACCENTS = {gold: ['Gold', '#efc458', '#f7d57a'], mint: ['Mint', '#5ee6b0', '#8ff0c9'], ice: ['Ice', '#7cc4ff', '#a9d8ff'], violet: ['Violet', '#b49bff', '#cdbdff'], rose: ['Rose', '#ff8fb1', '#ffb3c9'], white: ['White', '#f5f5f7', '#ffffff']};
-const BGS = {aurora: 'Aurora', sky: 'Night sky', sea: 'Sea lines', nebula: 'Nebula', grain: 'Grain', none: 'Pure black'};
+const BGS = Object.assign({}, window.CaravelBG ? CaravelBG.scenes : {}, {none: 'Pure black'});
 const CANDLE_SETS = {classic: ['Green / red', '#3dd68c', '#ff6b6b'], cb: ['Blue / orange', '#4ea4ff', '#ff9f40'], mono: ['Mono', '#f5f5f7', '#5c5c61'], hollow: ['Hollow', '#3dd68c', '#ff6b6b']};
 const HOME_BLOCKS = {cash: 'Cash & perps cards', league: 'League', alloc: 'Allocation bar', tokens: 'Your tokens', perps: 'Open perps', mood: 'Market mood', watch: 'Watchlist'};
 const FS = {S: .92, M: 1, L: 1.08, XL: 1.16};
@@ -208,7 +208,8 @@ function applyLook(){
   const L = S.look, a = ACCENTS[L.acc] || ACCENTS.gold, root = document.documentElement.style, b = document.body;
   ACC = a[1]; root.setProperty('--acc', a[1]); root.setProperty('--acc2', a[2]);
   try { ALC[0] = ACC; } catch {}
-  const fx = document.getElementById('bgfx'); if (fx) fx.className = 'bg-' + (BGS[L.bg] ? L.bg : 'none');
+  if (!BGS[L.bg]) L.bg = 'none';
+  window.CaravelBG && CaravelBG.set(L.bg, ACC);
   root.setProperty('--fs', FS[L.fs] || 1);
   b.classList.toggle('dense', !!L.dense); b.classList.toggle('no-ring', !L.ring);
 }
@@ -236,6 +237,7 @@ try { S = Object.assign(defaultState(), JSON.parse(localStorage.getItem(STORE) |
   S.orders = S.orders.filter(o => !o.oco); // spot TP / SL was removed (perps only)
   S.lev = clamp(Math.round(+S.lev) || 10, 1, MAX_LEV);
   S.look = Object.assign(LOOK_DEF(), S.look && typeof S.look === 'object' ? S.look : {});
+  if (S.look.bgv !== 2){ S.look.bg = 'glow'; S.look.bgv = 2; }  // the first set of backgrounds was replaced
   if (!Array.isArray(S.look.home)) S.look.home = LOOK_DEF().home;
   for (const k of LOOK_DEF().home.map(x => x[0])) if (!S.look.home.some(x => x[0] === k)) S.look.home.push([k, true]);
   if (S.sound === false && !S.look.sndSet){ S.look.snd = 'off'; S.look.sndSet = true; }
@@ -246,7 +248,6 @@ try { S = Object.assign(defaultState(), JSON.parse(localStorage.getItem(STORE) |
   if (!pr.joined){ const ts = [Date.now(), ...S.history.map(h => h.ts), ...(S.eqHist[0] ? [S.eqHist[0][0]] : [])]; pr.joined = Math.min(...ts); }
 })();
 applyLook();
-document.addEventListener('visibilitychange', () => document.body.classList.toggle('bg-pause', document.hidden));
 function save(){
   try { localStorage.setItem(STORE, JSON.stringify(S)); }
   catch { toast('Your browser storage is full. Try a smaller profile picture.', 'err'); }
@@ -1303,8 +1304,8 @@ function openAppearance(){
   const html = () => { const L = S.look; return `<div class="pg-top"><button class="ib" data-back aria-label="Back">${ICON.back}</button><span class="pg-title"><b>Appearance</b><small>Saved to your account</small></span><span style="width:40px"></span></div>
     <div class="lk">
       <h3 class="lk-h">Background</h3>
-      <div class="lk-bgs">${Object.entries(BGS).map(([k, l]) => `<button data-lk="bg" data-v="${k}" class="${L.bg === k ? 'on' : ''}"><span class="lk-bgp bg-${k}"><i></i><i></i><i></i></span><small>${l}</small></button>`).join('')}</div>
-      <p class="lk-note">Moves slowly behind Home, Perps, League and Profile. It stops when the app is in the background or a chart is open, and stays still if Reduce Motion is on.</p>
+      <div class="lk-bgs">${Object.entries(BGS).map(([k, l]) => `<button data-lk="bg" data-v="${k}" class="${L.bg === k ? 'on' : ''}"><span class="lk-bgp">${k === 'none' ? '' : `<canvas data-bgthumb="${k}"></canvas>`}</span><small>${l}</small></button>`).join('')}</div>
+      <p class="lk-note">Moves slowly behind Home, Perps, League and Profile. It stops when the app is in the background or a page is open, and stays still if Reduce Motion is on.</p>
       <h3 class="lk-h">Accent colour</h3>
       <div class="lk-accs">${Object.entries(ACCENTS).map(([k, [l, c]]) => `<button data-lk="acc" data-v="${k}" class="${L.acc === k ? 'on' : ''}" aria-label="${l}"><i style="background:${c}"></i><small>${l}</small></button>`).join('')}</div>
       <h3 class="lk-h">Chart</h3>
@@ -1327,7 +1328,9 @@ function openAppearance(){
       <p class="pr-foot">Everything here is saved with your account and follows you to other devices.</p>
     </div>`; };
   openPage(html(), {cls: 'look-pg', onMount: w => {
-    const pg = w.querySelector('.pg') || w, redraw = () => { const top = pg.scrollTop; pg.innerHTML = html(); pg.scrollTop = top; };
+    const pg = w.querySelector('.pg') || w, thumbs = () => pg.querySelectorAll('[data-bgthumb]').forEach(c => CaravelBG.thumb(c, c.dataset.bgthumb, ACC)),
+      redraw = () => { const top = pg.scrollTop; pg.innerHTML = html(); pg.scrollTop = top; thumbs(); };
+    requestAnimationFrame(thumbs);
     const done = () => { save(); applyLook(); dirty(); redraw(); };
     w.addEventListener('click', e => {
       if (e.target.closest('[data-back]')) return;
