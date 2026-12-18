@@ -486,7 +486,7 @@ function execute(sd, sym, qty, price, type){
     h.qty -= qty; h.cost -= basis;
     if (h.qty < 1e-10){ delete S.holdings[a]; S.orders = S.orders.filter(o => !(o.oco && base(o.sym) === a)); }
     S.cash += proceeds;
-    rec = {side: 'sell', qty, price, total: proceeds, fee: qty * price * FEE, pnl: proceeds - basis};
+    rec = {side: 'sell', qty, price, total: proceeds, fee: qty * price * FEE, pnl: proceeds - basis, entry: basis / qty};
   }
   logHist({sym, type, ...rec});
   return rec;
@@ -522,7 +522,8 @@ function closePosition(p, price, act = 'close', frac = 1){
   const back = liq ? 0 : Math.max(0, q.margin + pnl - fee);
   S.cash += back;
   const realized = back - q.margin - (q.fee || 0);
-  logHist({sym: p.sym, type: 'perp', act, pside: p.side, lev: p.lev, side: p.side === 'long' ? 'sell' : 'buy', qty: q.qty, price, total: q.qty * price, fee, pnl: realized, part: q !== p ? Math.round(frac * 100) : undefined});
+  logHist({sym: p.sym, type: 'perp', act, pside: p.side, lev: p.lev, side: p.side === 'long' ? 'sell' : 'buy', qty: q.qty, price, total: q.qty * price, fee, pnl: realized, part: q !== p ? Math.round(frac * 100) : undefined,
+    entry: p.entry, opened: p.ts, tp: p.tp, sl: p.sl, liq: p.liq, margin: q.margin, ofee: q.fee || 0});  // kept for the ghost trade
   return realized;
 }
 const ACT_LABEL = {open: 'Open', close: 'Close', tp: 'Take profit', sl: 'Stop loss', liq: 'Liquidated'};
@@ -1138,9 +1139,93 @@ function renderProfile(v){
 function histRow(h){
   const a = base(h.sym), perp = h.type === 'perp';
   const what = perp ? `${ACT_LABEL[h.act] || 'Trade'}${h.part ? ' ' + h.part + '%' : ''} ${h.pside} ${h.lev}x` : `${h.side === 'buy' ? 'Bought' : 'Sold'}${({recurring: ' · recurring', limit: ' · limit', tp: ' · take profit', sl: ' · stop loss'})[h.type] || ''}`;
-  return `<div class="hist"><span class="ic">${h.side === 'buy' ? ICON.buy : ICON.sell}</span><span class="nm"><b>${esc(a)} · ${what}</b><small>${fmtTime(h.ts)} · ${fmtQ(h.qty)} at $${fmtP(h.price)}</small></span>
-    <span class="vl num">${h.pnl != null ? `<span class="${cls(h.pnl)}">${fmtSigned(h.pnl)}</span>` : fmtUSD(h.total)}<small>${h.pnl != null ? fmtUSD(h.total) : 'fee ' + fmtUSD(h.fee)}</small></span></div>`;
+  const tag = h.pnl != null ? `button class="hist" data-ghost="${h.id}"` : 'div class="hist"';
+  return `<${tag}><span class="ic">${h.side === 'buy' ? ICON.buy : ICON.sell}</span><span class="nm"><b>${esc(a)} · ${what}</b><small>${fmtTime(h.ts)} · ${fmtQ(h.qty)} at $${fmtP(h.price)}</small></span>
+    <span class="vl num">${h.pnl != null ? `<span class="${cls(h.pnl)}">${fmtSigned(h.pnl)}</span>` : fmtUSD(h.total)}<small>${h.pnl != null ? fmtUSD(h.total) : 'fee ' + fmtUSD(h.fee)}</small></span></${h.pnl != null ? 'button' : 'div'}>`;
 }
+
+/* ---------- Ghost trade: what a closed trade would have done if you had held it, or let TP / SL work ---------- */
+document.addEventListener('click', e => { const g = e.target.closest('[data-ghost]'); if (g) openGhost(g.dataset.ghost); });
+const GIVS = [['1m', 6e4], ['5m', 3e5], ['15m', 9e5], ['1h', 36e5], ['4h', 144e5], ['1d', 864e5]];
+function ghostSim(h, bars, now){
+  const perp = h.type === 'perp', dir = perp && h.pside === 'short' ? -1 : 1, exit = h.price, q = h.qty;
+  const at = lvl => h.pnl + dir * q * (lvl - exit);
+  const liq = perp ? (h.liq ?? (h.entry && h.lev ? liqPrice(h.pside, h.entry, h.lev) : null)) : null;
+  const after = bars.filter(b => b.t >= h.ts);
+  const hitLiq = b => liq != null && (dir > 0 ? b.l <= liq : b.h >= liq);
+  const lost = () => h.margin != null ? -(h.margin + (h.ofee || 0)) : at(liq);   // liquidation loses the whole margin
+  // held until now
+  let held = {pnl: at(now), px: now, end: 'now'};
+  for (const b of after) if (hitLiq(b)){ held = {pnl: lost(), px: liq, t: b.t, end: 'liq'}; break; }
+  // let TP / SL do the work (only when you closed by hand and had set them)
+  let plan = null;
+  if (perp && h.act === 'close' && (h.tp || h.sl)){
+    plan = {pnl: at(now), px: now, end: 'open'};
+    for (const b of after){
+      const sl = h.sl && (dir > 0 ? b.l <= h.sl : b.h >= h.sl), tp = h.tp && (dir > 0 ? b.h >= h.tp : b.l <= h.tp);
+      if (sl){ plan = {pnl: at(h.sl), px: h.sl, t: b.t, end: 'sl'}; break; }   // both in one candle: assume the stop came first
+      if (tp){ plan = {pnl: at(h.tp), px: h.tp, t: b.t, end: 'tp'}; break; }
+      if (hitLiq(b)){ plan = {pnl: lost(), px: liq, t: b.t, end: 'liq'}; break; }
+    }
+  }
+  return {held, plan, liq};
+}
+function ghostSVG(h, bars, g){
+  const W = 360, H = 170, P = 12, t0 = bars[0].t, t1 = bars[bars.length - 1].t;
+  const vis = [...bars.flatMap(b => [b.h, b.l]), h.price, ...(h.entry && h.opened >= t0 ? [h.entry] : [])];
+  let mn = Math.min(...vis), mx = Math.max(...vis);
+  const span0 = mx - mn;
+  for (const x of [h.tp, h.sl, g.liq]) if (x > 0 && x > mn - span0 * .6 && x < mx + span0 * .6){ mn = Math.min(mn, x); mx = Math.max(mx, x); }
+  const rg = mx - mn || 1, X = t => P + (t - t0) / (t1 - t0 || 1) * (W - P * 2), Y = v => P + (1 - (v - mn) / rg) * (H - P * 2);
+  const path = bs => bs.map((b, i) => (i ? 'L' : 'M') + X(b.t).toFixed(1) + ' ' + Y(b.c).toFixed(1)).join('');
+  const before = bars.filter(b => b.t <= h.ts), after = bars.filter(b => b.t >= h.ts);
+  const hl = (v, c, l) => v != null && v >= mn && v <= mx ? `<line x1="${P}" x2="${W - P}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="${c}" stroke-width="1" stroke-dasharray="3 4" opacity=".7" vector-effect="non-scaling-stroke"/>` : '';
+  const lab = (v, c, l) => v != null && v >= mn && v <= mx ? `<span class="gh-lab" style="top:${(Y(v) / H * 100).toFixed(1)}%;color:${c}">${l}</span>` : '';
+  const dot = (t, v, c, r = 4.5, ring = '#000') => `<i class="gh-dot" style="left:${(X(t) / W * 100).toFixed(2)}%;top:${(Y(v) / H * 100).toFixed(2)}%;--c:${c};--r:${r}px;--ring:${ring}"></i>`;
+  const end = g.plan && g.plan.t ? g.plan : g.held.t ? g.held : null;
+  return `<div class="gh-svgw"><svg class="gh-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+    ${hl(h.tp, G)}${hl(h.sl, R)}${hl(g.liq, '#ff9f43')}
+    <path d="${path([...before, {t: h.ts, c: h.price}])}" fill="none" stroke="${ACC}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+    <path class="gh-line" d="${path([{t: h.ts, c: h.price}, ...after])}" fill="none" stroke="rgba(235,235,245,.6)" stroke-width="2" stroke-dasharray="4 5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>
+    ${lab(h.tp, G, 'TP')}${lab(h.sl, R, 'SL')}${lab(g.liq, '#ff9f43', 'Liq')}
+    ${h.opened >= t0 && h.entry ? dot(h.opened, h.entry, '#f5f5f7', 4) : ''}
+    ${end ? dot(end.t, end.px, end.end === 'tp' ? G : R, 4) : ''}
+    ${dot(h.ts, h.price, ACC, 5.5)}${dot(t1, bars[bars.length - 1].c, 'rgba(235,235,245,.8)', 3.5)}</div>`;
+}
+async function openGhost(id){
+  const h = S.history.find(x => x.id === id); if (!h) return;
+  const a = base(h.sym), perp = h.type === 'perp', name = perp ? `${h.pside} ${h.lev}x` : 'sell';
+  const L = openSheet(`<header><h2>Ghost trade</h2><button class="x-btn" data-close aria-label="Close">×</button></header>
+    <div class="gh"><p class="sub">${esc(a)} ${name} · closed ${fmtTime(h.ts)} at $${fmtP(h.price)}</p><div class="gh-ch"><div class="gh-wait"></div></div><div class="gh-body"></div></div>`);
+  const w = L.el;
+  try {
+    const now = Date.now(), el = Math.max(now - h.ts, 6e4);
+    const start = Math.max(Math.min(h.opened || Infinity, h.ts - Math.max(el * .5, 36e5)), h.ts - 30 * 864e5);
+    const [iv, ms] = GIVS.find(([, m]) => (now - start) / m <= 900) || GIVS[GIVS.length - 1];
+    const k = await klines(h.sym, iv, Math.min(1000, Math.ceil((now - start) / ms) + 2));
+    const bars = k.map(r => ({t: +r[0], h: +r[2], l: +r[3], c: +r[4]})).filter(b => b.t >= start - ms);
+    const px = priceOf(h.sym) ?? bars[bars.length - 1]?.c;
+    if (bars.length < 2 || px == null) throw 0;
+    if (bars[bars.length - 1].t < now - ms) bars.push({t: now, h: px, l: px, c: px}); else bars[bars.length - 1].c = px;
+    const g = ghostSim(h, bars, px), real = h.pnl;
+    const END = {now: 'If you had held', liq: 'If you had held: liquidated', open: 'With your TP / SL: still open', tp: 'With your TP / SL: take profit', sl: 'With your TP / SL: stop loss'};
+    const row = (l, v, sub, real) => `<div class="gh-row${real ? ' real' : ''}"><span>${l}${sub ? `<small>${sub}</small>` : ''}</span><b class="num ${cls(v)}">${fmtSigned(v)}</b></div>`;
+    const alts = [['held', g.held], ...(g.plan ? [['plan', g.plan]] : [])];
+    const best = alts.reduce((b, x) => x[1].pnl > b[1].pnl ? x : b, alts[0]), diff = best[1].pnl - real;
+    const verdict = Math.abs(diff) < Math.max(.5, Math.abs(real) * .02) ? 'About the same as what you did.'
+      : diff > 0 ? `${best[0] === 'plan' ? 'Letting your TP / SL work' : 'Holding'} would have made <b class="up">${fmtUSD(diff)}</b> more.`
+      : `Good call: closing when you did saved you <b class="up">${fmtUSD(-diff)}</b>.`;
+    w.querySelector('.gh-ch').innerHTML = ghostSVG(h, bars, g) + `<div class="gh-leg"><span><i style="background:${ACC}"></i>What happened</span><span><i class="dash"></i>Ghost after you closed</span></div>`;
+    w.querySelector('.gh-body').innerHTML = `<p class="gh-v">${verdict}</p>
+      <div class="gh-rows">${row('You closed', real, `at $${fmtP(h.price)}`, true)}
+      ${row(END[g.held.end], g.held.pnl, g.held.end === 'liq' ? `at $${fmtP(g.held.px)} · ${fmtTime(g.held.t)}` : `price now $${fmtP(px)}`)}
+      ${g.plan ? row(END[g.plan.end], g.plan.pnl, g.plan.t ? `at $${fmtP(g.plan.px)} · ${fmtTime(g.plan.t)}` : `TP ${h.tp ? '$' + fmtP(h.tp) : 'none'} · SL ${h.sl ? '$' + fmtP(h.sl) : 'none'} · value now`) : ''}</div>
+      <p class="gh-note">Ghost results use ${iv} candles and leave out fees and funding after the close.</p>`;
+  } catch {
+    w.querySelector('.gh-ch').innerHTML = '<p class="sub">Could not load prices for this trade. Check your connection.</p>';
+  }
+}
+
 function onProfileClick(e){
   const t = e.target;
   const pt = t.closest('[data-ptab]'); if (pt){ PTAB = pt.dataset.ptab; return renderTab(true); }
