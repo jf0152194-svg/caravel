@@ -598,3 +598,36 @@ body.dense .view .h2{margin:18px 0 8px;font-size:20px}
 .lk-val{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:15px;white-space:nowrap}
 .lk-dot{width:12px;height:12px;border-radius:50%;display:inline-block}
 .lk-reset{display:block;margin:22px auto 0;color:var(--muted);font-size:14px;padding:10px}
+
+/* ---------- No logo bar: a small floating menu button, more room for content ---------- */
+.topbar{padding:calc(8px + var(--safe-t)) 14px 0;background:none!important;pointer-events:none}
+.menu-btn{pointer-events:auto;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--text)}
+.menu-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.menu-btn:active{transform:scale(.92)}
+.view{padding-top:calc(12px + var(--safe-t))}
+.ptop{margin-top:4px}
+.lg-title{margin:4px 0 10px 52px!important;min-height:40px}
+#v-home .hero{padding-top:14px}
+
+/* ---------- Profile header v2 ---------- */
+.px{margin:calc(-12px - var(--safe-t)) -16px 0}
+.px-banner{height:calc(150px + var(--safe-t))}
+.px-banner::after{content:"";position:absolute;inset:auto 0 0 0;height:70%;background:linear-gradient(rgba(0,0,0,0),#000);pointer-events:none}
+.px-head{margin-top:-52px;z-index:1}
+.px-row1{align-items:flex-end}
+.px-av{width:88px;height:88px;border:3px solid #000}
+.px-acts{display:flex;gap:8px;padding-bottom:4px}
+.px-ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);border:1px solid var(--line2);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.px-ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.px-edit{height:40px;padding:0 18px;border-radius:20px;background:#f5f5f7;color:#000;font-weight:700;font-size:14.5px}
+.px-ic:active,.px-edit:active{transform:scale(.95)}
+.px-name{font-size:26px;margin-top:12px}
+.px-meta{font-size:13.5px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px;padding:0;border:0}
+.kpis div{background:var(--card2);border-radius:18px;padding:12px 14px;gap:4px}
+.kpis span{font-size:12.5px;color:var(--muted)} .kpis b{font-size:19px;font-weight:650;letter-spacing:-.02em}
+.px-tabs{padding:18px 16px 0}
+.px-tabs .seg2 button{height:34px}
+.dr-brand{display:flex;align-items:center;gap:10px;margin:0 4px 14px}
+.dr-brand .mark{width:30px;height:30px;border-radius:8px}
+.dr-brand span{font-weight:700;font-size:20px;letter-spacing:-.045em}
