@@ -650,7 +650,10 @@ body.tab-profile #bgfx{opacity:0}
 @media (prefers-reduced-motion:reduce){.ldot{animation:none}}
 /* price axis strip for finger drags (touch screens only) */
 .ax-touch{position:absolute;top:0;right:0;z-index:3;touch-action:none;display:none}
-@media (hover:none),(pointer:coarse){.ax-touch{display:block}}
+.at-touch{position:absolute;bottom:0;left:0;z-index:3;touch-action:none;display:none}
+@media (hover:none),(pointer:coarse){.ax-touch,.at-touch{display:block}}
+.to-now{position:absolute;right:calc(var(--pw-r, 64px) + 6px);bottom:34px;z-index:4;width:30px;height:26px;border-radius:13px;background:rgba(44,44,46,.92);color:var(--acc);display:grid;place-items:center;backdrop-filter:blur(8px)}
+.to-now svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 /* iOS-style push: the screen underneath slides a little to the left while a page is open */
 #views{transition:transform .45s var(--spring)}
 body.page-open #views{transform:translateX(-24%)}

@@ -1549,7 +1549,8 @@ function makeChart(box, msg, sym, onRange){
     grid: {vertLines: {visible: false}, horzLines: {visible: S.look.grid !== false, color: 'rgba(255,255,255,.05)'}},
     rightPriceScale: {visible: true, borderVisible: false, scaleMargins: {top: .1, bottom: .08}},
     timeScale: {visible: true, borderVisible: false, rightOffset: 4, timeVisible: true, secondsVisible: false, fixLeftEdge: false},
-    crosshair: {mode: 0, vertLine: {color: 'rgba(255,255,255,.28)', width: 1, style: 0, labelVisible: false}, horzLine: {color: 'rgba(255,255,255,.18)', style: 2, labelBackgroundColor: '#2c2c2e'}},
+    // magnet: the crosshair sticks to the closing price, so a finger reads the exact value of each bar
+    crosshair: {mode: 1, vertLine: {color: 'rgba(255,255,255,.28)', width: 1, style: 0, labelVisible: false}, horzLine: {color: 'rgba(255,255,255,.18)', style: 2, labelBackgroundColor: '#2c2c2e'}},
     // pinch or scroll wheel to zoom, drag sideways to move back in time, long-press to read a price
     handleScroll: {mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false},
     handleScale: {mouseWheel: true, pinch: true, axisPressedMouseMove: {time: true, price: true}, axisDoubleClickReset: true},
@@ -1568,6 +1569,38 @@ function makeChart(box, msg, sym, onRange){
   const axUp = () => { if (!axD) return; axD = null; axCheck(); };
   axT.addEventListener('pointerup', axUp); axT.addEventListener('pointercancel', axUp);
   box.addEventListener('pointerup', () => setTimeout(axCheck, 30)); box.addEventListener('touchend', () => setTimeout(axCheck, 30)); box.addEventListener('dblclick', () => setTimeout(axCheck, 30));
+  // phones: a finger on the time axis, moved sideways, zooms in or out on time (like pinching)
+  const atT = document.createElement('div'); atT.className = 'at-touch'; box.appendChild(atT);
+  let atD = null;
+  atT.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; e.preventDefault(); e.stopPropagation(); atT.setPointerCapture(e.pointerId); atD = {x: e.clientX, bs: ch.timeScale().options().barSpacing}; });
+  atT.addEventListener('pointermove', e => { if (!atD) return; e.preventDefault(); ch.timeScale().applyOptions({barSpacing: clamp(atD.bs * Math.exp((atD.x - e.clientX) / -140), .5, 60)}); });
+  const atUp = () => { atD = null; };
+  atT.addEventListener('pointerup', atUp); atT.addEventListener('pointercancel', atUp);
+  // double tap (or double click) on the chart: back to the whole range and the automatic price scale
+  const reset = () => { yz = 1; ch.priceScale('right').applyOptions({autoScale: true}); rescale(); ch.timeScale().fitContent(); axCheck(); haptic(); };
+  let lastTap = null;
+  box.addEventListener('touchend', e => {
+    if (e.touches.length || e.changedTouches.length !== 1 || e.target.closest('.ax-touch,.at-touch,.ax-auto,.to-now')) return;
+    const t = e.changedTouches[0], ms = Date.now();
+    if (lastTap && ms - lastTap.t < 300 && Math.hypot(t.clientX - lastTap.x, t.clientY - lastTap.y) < 30){ lastTap = null; reset(); }
+    else lastTap = {t: ms, x: t.clientX, y: t.clientY};
+  });
+  box.addEventListener('touchmove', () => { lastTap = null; }, {passive: true});
+  box.addEventListener('dblclick', e => { if (!e.target.closest('.ax-auto,.to-now')) reset(); });
+  // scrolled back in time: a button jumps to the latest bar
+  const toNow = document.createElement('button'); toNow.className = 'to-now'; toNow.setAttribute('aria-label', 'Back to now'); toNow.hidden = true;
+  toNow.innerHTML = '<svg viewBox="0 0 24 24"><path d="m6 6 6 6-6 6M13 6l6 6-6 6"/></svg>'; box.appendChild(toNow);
+  toNow.addEventListener('click', e => { e.stopPropagation(); ch.timeScale().scrollToRealTime(); haptic(); });
+  // a light tap each time the finger moves the crosshair onto another bar
+  let tick = null, fingers = 0;
+  box.addEventListener('touchstart', e => { fingers = e.touches.length; }, {passive: true});
+  box.addEventListener('touchend', e => { fingers = e.touches.length; }, {passive: true});
+  box.addEventListener('touchcancel', () => { fingers = 0; }, {passive: true});
+  ch.subscribeCrosshairMove(p => {
+    const t = p && p.point && p.time != null ? p.time : null;
+    if (fingers === 1 && t != null && tick != null && t !== tick) haptic(3);
+    tick = t;
+  });
   let main = null, extra = [], data = [], ws = null, iv = '1h', ctype = S.ctype === 'candles' ? 'candles' : 'line', gen = 0, older = false, noMore = false;
   let getLevels = () => [];
   const autoscale = orig => {
@@ -1631,7 +1664,7 @@ function makeChart(box, msg, sym, onRange){
       if (r) ch.timeScale().setVisibleLogicalRange({from: r.from + add.length, to: r.to + add.length});
     } catch {} finally { older = false; }
   }
-  ch.timeScale().subscribeVisibleLogicalRangeChange(r => { if (r && r.from < 8) loadOlder(); });
+  ch.timeScale().subscribeVisibleLogicalRangeChange(r => { if (r && r.from < 8) loadOlder(); toNow.hidden = !r || !data.length || r.to > data.length + 1; });
   async function load(range){
     const [i, n] = RANGES[range] || RANGES['1D'], my = ++gen; iv = i; noMore = false; older = false;
     ch.applyOptions({timeScale: {secondsVisible: i === '1s'}});
@@ -1676,6 +1709,8 @@ function makeChart(box, msg, sym, onRange){
     const H = paneH(), W = box.clientWidth - (ch.priceScale('right').width() || 0);
     ov.style.setProperty('--pw', W + 'px');
     axT.style.cssText = `width:${box.clientWidth - W}px;height:${H}px`;
+    atT.style.cssText = `width:${W}px;height:${box.clientHeight - H}px`;
+    box.style.setProperty('--pw-r', (box.clientWidth - W) + 'px');
     for (const l of lv){
       const el = ov.querySelector(`[data-lv="${CSS.escape(l.id)}"]`); if (!el) continue;
       if (drag && drag.id === l.id) continue;
@@ -1753,7 +1788,7 @@ function marketTop(sym, perp){
     <div id="mk-px"><div class="big-price num">${priceOf(sym) ? '$' + fmtP(priceOf(sym)) : '$—'}</div><div class="chg num" style="font-weight:600;margin-top:2px">&nbsp;</div></div>
     <div class="chart-box"><div class="ch"></div><div class="chart-msg">Loading chart…</div></div>
     <div class="ch-bar">${Object.keys(RANGES).map(r => `<button data-rg="${r}" class="${r === S.range ? 'on' : ''}${r === 'Live' ? ' live' : ''}">${r === 'Live' ? '<i class="ldot"></i>' : ''}${r}</button>`).join('')}<span class="sp"></span><button class="ico" data-mk="ctype" aria-label="Line or candles">${S.ctype === 'candles' ? ICON.line : ICON.candle}</button></div>
-    <p class="chart-hint">Pinch to zoom · swipe sideways to go back · drag the price scale to stretch · hold to read a price</p>`;
+    <p class="chart-hint">Pinch or drag the time scale to zoom · swipe sideways to go back · drag the price scale to stretch · hold to read a price · double tap to reset</p>`;
 }
 function wireMarket(w, L, sym, perp, paintLive){
   const box = w.querySelector('.chart-box .ch'), msg = w.querySelector('.chart-msg'), px = w.querySelector('#mk-px');
