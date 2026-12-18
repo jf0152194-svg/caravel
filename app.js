@@ -177,6 +177,7 @@ try { S = Object.assign(defaultState(), JSON.parse(localStorage.getItem(STORE) |
   if (!['1H', '1D', '1W', '1M', '1Y'].includes(S.range)) S.range = '1D';
   if (!['1D', '1W', '1M', 'All'].includes(S.pnlRange)) S.pnlRange = '1D';
   if (!S.watch.length) S.watch = [...DEFAULT_WATCH];
+  S.orders = S.orders.filter(o => !o.oco); // spot TP / SL was removed (perps only)
   S.lev = clamp(Math.round(+S.lev) || 10, 1, MAX_LEV);
   if (!S.profile) S.profile = {name: 'Trader', handle: 'caravel', emoji: ''};
   const pr = S.profile;
@@ -445,7 +446,7 @@ function beep(){
 // Every live price: fill limit orders, hit TP / SL / liquidation
 function onPrice(sym, price){
   let changed = false;
-  for (const o of S.orders.filter(o => o.sym === sym)){
+  for (const o of S.orders.filter(o => o.sym === sym && !o.oco)){
     let fill = null;
     if (o.type === 'limit'){ if (o.side === 'buy' && price <= o.price) fill = o.price; if (o.side === 'sell' && price >= o.price) fill = o.price; }
     else { if (o.side === 'buy' && price >= o.price) fill = price; if (o.side === 'sell' && price <= o.price) fill = price; }
@@ -1441,27 +1442,17 @@ function spotLevels(sym){
     const res = p => h ? h.qty * p - h.cost : 0;
     const pv = t => p => `${t} <b class="${cls(res(p))}">${fmtSigned(res(p))}</b>`;
     if (h){
-      const pnl = px ? res(px) : 0, has = t => S.orders.some(o => o.sym === sym && o.tag === t);
-      out.push({id: 'avg', kind: 'entry', price: h.cost / h.qty, color: ACC, fit: true, label: `${fmtQ(h.qty)} ${esc(a)} <b class="${cls(pnl)}">${fmtSigned(pnl)}</b>`,
-        chips: [!has('tp') && {k: 'tp', label: 'TP', color: G, preview: pv('TP'), drop: p => setSpotTpSl(sym, 'tp', p)},
-                !has('sl') && {k: 'sl', label: 'SL', color: R, preview: pv('SL'), drop: p => setSpotTpSl(sym, 'sl', p)}].filter(Boolean)});
+      const pnl = px ? res(px) : 0;
+      // TP / SL is a perps feature only: spot shows your average entry, no TP / SL chips
+      out.push({id: 'avg', kind: 'entry', price: h.cost / h.qty, color: ACC, fit: true, label: `${fmtQ(h.qty)} ${esc(a)} <b class="${cls(pnl)}">${fmtSigned(pnl)}</b>`});
     }
-    for (const o of S.orders.filter(o => o.sym === sym)){
+    for (const o of S.orders.filter(o => o.sym === sym && !o.oco)){
       const t = o.tag, lab = t ? pv(t.toUpperCase()) : p => `${o.side === 'buy' ? 'Buy' : 'Sell'} ${fmtUSD(o.qty * p)}`;
       out.push({id: o.id, kind: t || 'order', price: o.price, color: t === 'tp' ? G : t === 'sl' ? R : o.side === 'buy' ? LV_BUY : LV_SELL, fit: true,
         label: lab(o.price), preview: lab, drop: p => moveOrder(o.id, p), remove: () => { S.orders = S.orders.filter(x => x.id !== o.id); save(); syncStream(); toast(t ? `${t === 'tp' ? 'Take profit' : 'Stop loss'} removed.` : 'Order cancelled.', 'ok'); dirty(); }});
     }
     return out;
   };
-}
-function setSpotTpSl(sym, tag, p){
-  const a = base(sym), h = S.holdings[a], m = priceOf(sym); if (!h || !m) return;
-  if (tag === 'tp' && p <= m) return toast('Take profit must be above the current price.', 'err');
-  if (tag === 'sl' && p >= m) return toast('Stop loss must be below the current price.', 'err');
-  S.orders = S.orders.filter(o => !(o.sym === sym && o.tag === tag));
-  S.orders.unshift({id: uid(), ts: Date.now(), sym, side: 'sell', type: tag === 'tp' ? 'limit' : 'stop', qty: h.qty, price: p, oco: 'x-' + a, all: true, tag});
-  save(); syncStream(); dirty(); haptic(12);
-  toast(`${tag === 'tp' ? 'Take profit' : 'Stop loss'} at $${fmtP(p)} · sells all your ${a} · <span class="${cls(h.qty * p - h.cost)}">${fmtSigned(h.qty * p - h.cost)}</span>`, 'ok');
 }
 function moveOrder(id, p){
   const o = S.orders.find(x => x.id === id), m = priceOf(o?.sym); if (!o || !m) return;
