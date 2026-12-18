@@ -235,6 +235,9 @@ try { S = Object.assign(defaultState(), JSON.parse(localStorage.getItem(STORE) |
   if (!['1D', '1W', '1M', 'All'].includes(S.pnlRange)) S.pnlRange = '1D';
   if (!S.watch.length) S.watch = [...DEFAULT_WATCH];
   S.orders = S.orders.filter(o => !o.oco); // spot TP / SL was removed (perps only)
+  // positions on the same coin and side used to stay separate: join them
+  S.positions = S.positions.reduce((out, p) => { const o = out.find(x => x.sym === p.sym && x.side === p.side);
+    if (o) mergeInto(o, p); else out.push(p); return out; }, []);
   S.lev = clamp(Math.round(+S.lev) || 10, 1, MAX_LEV);
   S.look = Object.assign(LOOK_DEF(), S.look && typeof S.look === 'object' ? S.look : {});
   if (S.look.bgv !== 2){ S.look.bg = 'glow'; S.look.bgv = 2; }  // the first set of backgrounds was replaced
@@ -485,11 +488,23 @@ function execute(sd, sym, qty, price, type){
   logHist({sym, type, ...rec});
   return rec;
 }
+// Average entry, summed size and margin; leverage = size / margin; one liquidation price for the whole position
+function mergeInto(p, n){
+  const notional = p.qty * p.entry + n.qty * n.entry, qty = p.qty + n.qty, margin = p.margin + n.margin, lev = notional / margin;
+  p.qty = qty; p.entry = notional / qty; p.margin = margin; p.fee = (p.fee || 0) + (n.fee || 0);
+  p.lev = Math.round(lev * 10) / 10; p.liq = p.side === 'long' ? p.entry * (1 - 1 / lev + MMR) : p.entry * (1 + 1 / lev - MMR);  // same formula as liqPrice (not yet defined when state loads)
+  if (n.tp) p.tp = n.tp; if (n.sl) p.sl = n.sl;
+  if (p.sl && (p.side === 'long' ? p.sl <= p.liq : p.sl >= p.liq)) p.sl = null;  // a stop past the new liquidation would never fire
+  return p;
+}
 function openPosition(pside, sym, qty, price, lev, tp, sl){
   const notional = qty * price, margin = notional / lev, fee = notional * FEE_PERP;
   S.cash -= margin + fee;
-  const p = {id: uid(), ts: Date.now(), sym, side: pside, qty, entry: price, lev, margin, fee, tp, sl, liq: liqPrice(pside, price, lev)};
-  S.positions.unshift(p);
+  // A second position on the same coin and side adds to the first one (like an exchange in one-way mode)
+  const old = S.positions.find(x => x.sym === sym && x.side === pside);
+  let p;
+  if (old){ p = mergeInto(old, {qty, entry: price, margin, fee, tp, sl}); p.added = true; }
+  else { p = {id: uid(), ts: Date.now(), sym, side: pside, qty, entry: price, lev, margin, fee, tp, sl, liq: liqPrice(pside, price, lev)}; S.positions.unshift(p); }
   logHist({sym, type: 'perp', act: 'open', pside, lev, side: pside === 'long' ? 'buy' : 'sell', qty, price, total: notional, fee, pnl: null});
   return p;
 }
@@ -1931,7 +1946,9 @@ function openPerpTrade(sym, pside){
     const el = w.querySelector('#tk');
     const calc = () => {
       const px = priceOf(sym), m = +st.amt || 0, size = m * st.lev, fee = size * FEE_PERP, long = st.side === 'long';
-      const tp = +st.tp || null, sl = +st.sl || null, liq = px ? liqPrice(st.side, px, st.lev) : null;
+      const tp = +st.tp || null, sl = +st.sl || null, cur = S.positions.find(x => x.sym === sym && x.side === st.side);
+      // adding to an open position: show the liquidation of the combined position
+      const liq = !px ? null : cur && m > 0 ? mergeInto({...cur}, {qty: m * st.lev / px, entry: px, margin: m, fee: 0}).liq : liqPrice(st.side, px, st.lev);
       let err = '';
       if (!px) err = 'Waiting for the price…';
       else if (m > 0 && m + fee > freeCash() + 1e-9) err = 'Not enough cash';
@@ -1967,8 +1984,9 @@ function openPerpTrade(sym, pside){
       const p = openPosition(st.side, sym, c.qty, c.px, st.lev, c.tp, c.sl);
       S.lev = st.lev; save(); syncStream(); recordEquity(true); closeLayer();
       dirty();
-      openDone({title: `${st.side === 'long' ? 'Long' : 'Short'} ${a} ${st.lev}x opened`,
-        rows: [['Entry', '$' + fmtP(p.entry)], ['Margin', fmtUSD(p.margin)], ['Size', fmtUSD(c.size)], ['Liquidation', '$' + fmtP(p.liq), 'down'], ...(p.tp ? [['Take profit', '$' + fmtP(p.tp), 'up']] : []), ...(p.sl ? [['Stop loss', '$' + fmtP(p.sl), 'down']] : [])],
+      const added = !!p.added; delete p.added; save();
+      openDone({title: added ? `Added to your ${a} ${st.side}` : `${st.side === 'long' ? 'Long' : 'Short'} ${a} ${st.lev}x opened`, sub: added ? `Now ${p.lev}x on ${fmtUSD(p.qty * p.entry)}, at an average entry of $${fmtP(p.entry)}` : '',
+        rows: [[added ? 'Average entry' : 'Entry', '$' + fmtP(p.entry)], ['Margin', fmtUSD(p.margin)], ['Size', fmtUSD(added ? p.qty * p.entry : c.size)], ['Liquidation', '$' + fmtP(p.liq), 'down'], ...(p.tp ? [['Take profit', '$' + fmtP(p.tp), 'up']] : []), ...(p.sl ? [['Stop loss', '$' + fmtP(p.sl), 'down']] : [])],
         share: {sym, title: `${nameOf(a)} perp`, big: `${st.side === 'long' ? 'LONG' : 'SHORT'} ${st.lev}x`, bigCol: st.side === 'long' ? G : R, pct: 0, pnl: null, l1: ['Entry', '$' + fmtP(p.entry)], l2: ['Leverage', st.lev + 'x']}});
     };
     el.addEventListener('click', e => {
