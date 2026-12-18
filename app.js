@@ -287,7 +287,7 @@ const pricesReady = () => Object.keys(S.holdings).every(a => priceOf(a + 'USDT')
 /* ---------------- Paper trading engine (same rules as before) ---------------- */
 const reservedCash = () => S.orders.filter(o => o.side === 'buy').reduce((a, o) => a + o.qty * o.price * (1 + FEE), 0);
 const freeCash = () => Math.max(0, S.cash - reservedCash());
-const reservedQty = a => S.orders.filter(o => o.side === 'sell' && base(o.sym) === a).reduce((s, o) => s + o.qty, 0);
+const reservedQty = a => S.orders.filter(o => o.side === 'sell' && !o.oco && base(o.sym) === a).reduce((s, o) => s + o.qty, 0);
 const freeQty = a => Math.max(0, (S.holdings[a]?.qty || 0) - reservedQty(a));
 const posUpnl = (p, px = priceOf(p.sym)) => px == null ? 0 : (px - p.entry) * p.qty * (p.side === 'long' ? 1 : -1);
 const liqPrice = (pside, entry, lev) => pside === 'long' ? entry * (1 - 1 / lev + MMR) : entry * (1 + 1 / lev - MMR);
@@ -309,7 +309,7 @@ function execute(sd, sym, qty, price, type){
     qty = Math.min(qty, h.qty);
     const proceeds = qty * price * (1 - FEE), basis = h.cost * (qty / h.qty);
     h.qty -= qty; h.cost -= basis;
-    if (h.qty < 1e-10) delete S.holdings[a];
+    if (h.qty < 1e-10){ delete S.holdings[a]; S.orders = S.orders.filter(o => !(o.oco && base(o.sym) === a)); }
     S.cash += proceeds;
     rec = {side: 'sell', qty, price, total: proceeds, fee: qty * price * FEE, pnl: proceeds - basis};
   }
@@ -348,9 +348,10 @@ function onPrice(sym, price){
     if (o.type === 'limit'){ if (o.side === 'buy' && price <= o.price) fill = o.price; if (o.side === 'sell' && price >= o.price) fill = o.price; }
     else { if (o.side === 'buy' && price >= o.price) fill = price; if (o.side === 'sell' && price <= o.price) fill = price; }
     if (fill == null) continue;
-    S.orders = S.orders.filter(x => x.id !== o.id);
-    const r = execute(o.side, sym, o.qty, fill, o.type); changed = true;
-    if (r) toast(`Limit order filled · ${o.side === 'buy' ? 'bought' : 'sold'} <b>${fmtQ(r.qty)} ${base(sym)}</b> at $${fmtP(fill)}`, 'ok');
+    S.orders = S.orders.filter(x => x.id !== o.id && !(o.oco && x.oco === o.oco));
+    const q = o.all ? (S.holdings[base(sym)]?.qty || 0) : o.qty;
+    const r = q > 0 ? execute(o.side, sym, q, fill, o.tag || o.type) : null; changed = true;
+    if (r) toast(`${o.tag === 'tp' ? 'Take profit hit' : o.tag === 'sl' ? 'Stop loss hit' : 'Limit order filled'} · ${o.side === 'buy' ? 'bought' : 'sold'} <b>${fmtQ(r.qty)} ${base(sym)}</b> at $${fmtP(fill)}${r.pnl != null ? ` · <span class="${cls(r.pnl)}">${fmtSigned(r.pnl)}</span>` : ''}`, o.tag === 'sl' ? 'warn' : 'ok');
     else toast(`${base(sym)} order cancelled: not enough balance.`, 'err');
   }
   for (const p of S.positions.filter(p => p.sym === sym)){
@@ -517,6 +518,7 @@ function paintDock(){ $('#dock-av').innerHTML = avatarHTML(); }
 
 function renderTab(force){
   const v = $(VIEWS[TAB]);
+  if (SCRUB) return false;
   if (!force && (Date.now() - lastTouch < 700 || v.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) return false;
   ({home: renderHome, perps: renderPerps, league: renderLeague, profile: renderProfile})[TAB](v);
   return true;
@@ -536,17 +538,17 @@ function sparkSVG(vals, {w = 400, h = 130, pad = 12, color = ACC, area = true, i
   const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
   const last = pts[pts.length - 1];
   return {svg: `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".22"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>${area ? `<path d="${d}L${w} ${h}L0 ${h}Z" fill="url(#${id})"/>` : ''}<path d="${d}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>`,
-    x: last[0] / w * 100, y: last[1] / h * 100};
+    x: last[0] / w * 100, y: last[1] / h * 100, ys: pts.map(p => [p[0] / w * 100, p[1] / h * 100])};
 }
 const SPANS = {'1D': 86400000, '1W': 604800000, '1M': 2592000000, All: Infinity};
 function eqSeries(range){
   const now = Date.now(), span = SPANS[range] || SPANS['1D'];
-  const vals = S.eqHist.filter(([t]) => now - t <= span).map(([, v]) => v);
-  if (pricesReady()) vals.push(equity());
-  if (!vals.length) vals.push(START_CASH);
-  const first = S.eqHist.find(([t]) => now - t <= span), startV = range === 'All' ? START_CASH : (first ? first[1] : vals[0]);
-  if (range === 'All' && vals[0] !== START_CASH) vals.unshift(START_CASH);
-  return {vals, startV};
+  const pts = S.eqHist.filter(([t]) => now - t <= span).map(p => [p[0], p[1]]);
+  if (pricesReady()) pts.push([now, equity()]);
+  if (!pts.length) pts.push([now, START_CASH]);
+  if (range === 'All' && pts[0][1] !== START_CASH) pts.unshift([Math.min(S.profile.joined || pts[0][0], pts[0][0]), START_CASH]);
+  const startV = range === 'All' ? START_CASH : pts[0][1];
+  return {vals: pts.map(p => p[1]), pts, startV};
 }
 function balParts(v){ const [i, d] = nf(v, 2).split('.'); return `$${i}<span>.${d}</span>`; }
 function rowCoin(sym, {sub, right, rsub, rank, lev, tap = 'coin'} = {}){
@@ -575,8 +577,10 @@ function leaguePill(){
 
 /* ---------- Home ---------- */
 function renderHome(v){
-  const ready = pricesReady(), eq = equity(), {vals, startV} = eqSeries(S.pnlRange), chg = eq - startV, pct = startV ? chg / startV * 100 : 0;
-  const sp = sparkSVG(vals, {id: 'hg'});
+  const ready = pricesReady(), eq = equity(), {vals, pts, startV} = eqSeries(S.pnlRange), chg = eq - startV, pct = startV ? chg / startV * 100 : 0;
+  if (pts.length === 1) pts.unshift([pts[0][0] - 1, pts[0][1]]);
+  const sp = sparkSVG(pts.map(p => p[1]), {id: 'hg'});
+  HOME_SER = {pts, startV, rlabel: null, ys: sp.ys};
   const holds = Object.entries(S.holdings).map(([a, h]) => ({a, h, v: h.qty * (priceOf(a + 'USDT') ?? h.cost / h.qty)})).sort((x, y) => y.v - x.v);
   const rlabel = {'1D': 'today', '1W': 'this week', '1M': 'this month', All: 'all time'}[S.pnlRange];
   const pv = perpValue(), pu = S.positions.reduce((s, p) => s + posUpnl(p), 0);
@@ -587,7 +591,7 @@ function renderHome(v){
       <div class="bal num">${ready ? balParts(eq) : '<span>$—</span>'}</div>
       <div class="chg num"><span class="${cls(chg)}">${fmtSigned(chg)}</span><span class="pill ${cls(chg)}">${fmtPct(pct)}</span><span class="muted" style="font-weight:500">${rlabel}</span></div>
     </div>
-    <div class="spark">${sp.svg}<i style="left:calc(${sp.x}% - 4.5px);top:calc(${sp.y}% - 4.5px)"></i></div>
+    <div class="spark" id="spark">${sp.svg}<b class="sc-line"></b><i style="left:calc(${sp.x}% - 4.5px);top:calc(${sp.y}% - 4.5px)"></i></div>
     <div class="ranges">${Object.keys(SPANS).map(r => `<button data-prange="${r}" class="${r === S.pnlRange ? 'on' : ''}">${r}</button>`).join('')}</div>
     <div class="bal2">
       <button data-go="cash"><small>${ICON.wallet}Cash</small><b class="num">${fmtUSD(freeCash())}</b></button>
@@ -615,6 +619,28 @@ document.getElementById('views').addEventListener('click', e => {
   const g = t.closest('[data-go]'); if (g && g.dataset.go === 'cash') return openSearch();
   onPerpsClick(e); onLeagueClick(e); onProfileClick(e);
 });
+
+/* Drag a finger along the portfolio line to see past values */
+let HOME_SER = null, SCRUB = false;
+(function homeScrub(){
+  const views = document.getElementById('views');
+  const at = (e, sp) => {
+    const r = sp.getBoundingClientRect(), H = HOME_SER; if (!H) return;
+    const n = H.ys.length, fx = clamp((e.clientX - r.left) / r.width * 100, 0, 100);
+    let k = 0; for (let i = 1; i < n; i++) if (Math.abs(H.ys[i][0] - fx) < Math.abs(H.ys[k][0] - fx)) k = i;
+    const [t, v] = H.pts[k], [x, y] = H.ys[k], chg = v - H.startV, pct = H.startV ? chg / H.startV * 100 : 0;
+    const hero = $('#v-home .hero');
+    hero.querySelector('.bal').innerHTML = balParts(v);
+    hero.querySelector('.chg').innerHTML = `<span class="${cls(chg)}">${fmtSigned(chg)}</span><span class="pill ${cls(chg)}">${fmtPct(pct)}</span><span class="muted" style="font-weight:500">${k === n - 1 ? 'now' : new Date(t).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}</span>`;
+    sp.querySelector('i').style.cssText = `left:calc(${x}% - 4.5px);top:calc(${y}% - 4.5px)`;
+    const ln = sp.querySelector('.sc-line'); ln.style.left = x + '%'; ln.style.opacity = 1;
+    if (k !== at.k){ at.k = k; haptic(3); }
+  };
+  views.addEventListener('pointerdown', e => { const sp = e.target.closest('#spark'); if (!sp) return; SCRUB = true; sp.classList.add('scrub'); at(e, sp); });
+  views.addEventListener('pointermove', e => { if (!SCRUB) return; const sp = $('#spark'); sp && at(e, sp); });
+  const end = () => { if (!SCRUB) return; SCRUB = false; renderTab(true); };
+  addEventListener('pointerup', end); addEventListener('pointercancel', end);
+})();
 
 /* ---------- Perps tab ---------- */
 let PSEG = 'perps', PCHIP = 'traded', PMORE = false, TCHIP = 'trending';
@@ -736,7 +762,7 @@ function renderProfile(v){
 }
 function histRow(h){
   const a = base(h.sym), perp = h.type === 'perp';
-  const what = perp ? `${ACT_LABEL[h.act] || 'Trade'} ${h.pside} ${h.lev}x` : `${h.side === 'buy' ? 'Bought' : 'Sold'}${h.type === 'recurring' ? ' · recurring' : h.type === 'limit' ? ' · limit' : ''}`;
+  const what = perp ? `${ACT_LABEL[h.act] || 'Trade'} ${h.pside} ${h.lev}x` : `${h.side === 'buy' ? 'Bought' : 'Sold'}${({recurring: ' · recurring', limit: ' · limit', tp: ' · take profit', sl: ' · stop loss'})[h.type] || ''}`;
   return `<div class="hist"><span class="ic">${h.side === 'buy' ? ICON.buy : ICON.sell}</span><span class="nm"><b>${esc(a)} · ${what}</b><small>${fmtTime(h.ts)} · ${fmtQ(h.qty)} at $${fmtP(h.price)}</small></span>
     <span class="vl num">${h.pnl != null ? `<span class="${cls(h.pnl)}">${fmtSigned(h.pnl)}</span>` : fmtUSD(h.total)}<small>${h.pnl != null ? fmtUSD(h.total) : 'fee ' + fmtUSD(h.fee)}</small></span></div>`;
 }
@@ -935,25 +961,34 @@ const RANGE_WORD = {'1H': 'past hour', '1D': 'today', '1W': 'past week', '1M': '
 
 /* ---------- Chart (lightweight-charts) ---------- */
 function makeChart(box, msg, sym, onRange){
-  if (!LC){ msg.textContent = 'Chart unavailable offline.'; return {destroy(){}, set(){}}; }
+  if (!LC){ msg.textContent = 'Chart unavailable offline.'; return {destroy(){}, set(){}, load(){}, toggle(){}, repaint(){}, setLevels(){}, data: []}; }
   const ch = LC.createChart(box, {autoSize: true,
     layout: {background: {type: 'solid', color: 'transparent'}, textColor: '#8e8e93', fontFamily: 'Figtree, sans-serif', fontSize: 11, attributionLogo: false},
-    grid: {vertLines: {visible: false}, horzLines: {visible: false}},
-    rightPriceScale: {visible: false, borderVisible: false, scaleMargins: {top: .12, bottom: .08}},
-    timeScale: {visible: false, borderVisible: false, rightOffset: 2},
-    crosshair: {mode: 0, vertLine: {color: 'rgba(255,255,255,.28)', width: 1, style: 0, labelVisible: false}, horzLine: {visible: false, labelVisible: false}},
-    handleScroll: false, handleScale: false});
-  let main = null, extra = [], data = [], ws = null, iv = '1h', ctype = S.ctype === 'candles' ? 'candles' : 'line', gen = 0;
+    grid: {vertLines: {visible: false}, horzLines: {color: 'rgba(255,255,255,.04)'}},
+    rightPriceScale: {visible: true, borderVisible: false, scaleMargins: {top: .1, bottom: .08}},
+    timeScale: {visible: true, borderVisible: false, rightOffset: 4, timeVisible: true, secondsVisible: false, fixLeftEdge: false},
+    crosshair: {mode: 0, vertLine: {color: 'rgba(255,255,255,.28)', width: 1, style: 0, labelVisible: false}, horzLine: {color: 'rgba(255,255,255,.18)', style: 2, labelBackgroundColor: '#2c2c2e'}},
+    // pinch or scroll wheel to zoom, drag sideways to move back in time, long-press to read a price
+    handleScroll: {mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false},
+    handleScale: {mouseWheel: true, pinch: true, axisPressedMouseMove: {time: true, price: false}, axisDoubleClickReset: true},
+    kineticScroll: {touch: true, mouse: false}});
+  let main = null, extra = [], data = [], ws = null, iv = '1h', ctype = S.ctype === 'candles' ? 'candles' : 'line', gen = 0, older = false, noMore = false;
+  let getLevels = () => [];
+  const autoscale = orig => {
+    const r = orig(); if (!r || !r.priceRange) return r;
+    for (const l of getLevels()) if (l.fit){ r.priceRange.minValue = Math.min(r.priceRange.minValue, l.price); r.priceRange.maxValue = Math.max(r.priceRange.maxValue, l.price); }
+    return r;
+  };
   const build = () => {
     if (main) ch.removeSeries(main); extra.forEach(s => ch.removeSeries(s)); extra = [];
-    ch.applyOptions({rightPriceScale: {visible: ctype === 'candles'}});
     main = ctype === 'candles'
-      ? ch.addCandlestickSeries({upColor: G, downColor: R, borderVisible: false, wickUpColor: G, wickDownColor: R, priceLineVisible: false, lastValueVisible: false})
-      : ch.addAreaSeries({lineColor: '#f5f5f7', topColor: 'rgba(245,245,247,.16)', bottomColor: 'rgba(245,245,247,0)', lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerRadius: 5, crosshairMarkerBackgroundColor: ACC, crosshairMarkerBorderColor: '#000'});
-    paint();
+      ? ch.addCandlestickSeries({upColor: G, downColor: R, borderVisible: false, wickUpColor: G, wickDownColor: R, priceLineVisible: false, lastValueVisible: true, autoscaleInfoProvider: autoscale})
+      : ch.addAreaSeries({lineColor: '#f5f5f7', topColor: 'rgba(245,245,247,.16)', bottomColor: 'rgba(245,245,247,0)', lineWidth: 2, priceLineVisible: false, lastValueVisible: true, crosshairMarkerRadius: 5, crosshairMarkerBackgroundColor: ACC, crosshairMarkerBorderColor: '#000', autoscaleInfoProvider: autoscale});
+    paint(true);
   };
-  const paint = () => {
+  const paint = fit => {
     if (!main || !data.length) return;
+    const keep = fit ? null : ch.timeScale().getVisibleLogicalRange();
     main.setData(ctype === 'candles' ? data.map(c => ({time: c.time, open: c.o, high: c.h, low: c.l, close: c.c})) : data.map(c => ({time: c.time, value: c.c})));
     extra.forEach(s => ch.removeSeries(s)); extra = [];
     const cl = data.map(c => c.c), m = S.mini;
@@ -964,32 +999,120 @@ function makeChart(box, msg, sym, onRange){
     if (m.bb){ const b = bbArr(cl, 20, 2); line(b.up, 'rgba(127,156,245,.8)', 1); line(b.mid, 'rgba(127,156,245,.45)', 1); line(b.lo, 'rgba(127,156,245,.8)', 1); }
     if (m.vol){ const s = ch.addHistogramSeries({priceScaleId: 'vol', priceFormat: {type: 'volume'}, priceLineVisible: false, lastValueVisible: false});
       ch.priceScale('vol').applyOptions({scaleMargins: {top: .82, bottom: 0}}); s.setData(data.map(c => ({time: c.time, value: c.v, color: c.c >= c.o ? 'rgba(61,214,140,.35)' : 'rgba(255,107,107,.35)'}))); extra.push(s); }
-    ch.timeScale().fitContent();
+    if (fit) ch.timeScale().fitContent(); else if (keep) ch.timeScale().setVisibleLogicalRange(keep);
   };
+  const toBar = r => ({ms: r[0], time: T(r[0]), o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +r[5]});
+  // Scrolled to the left edge: fetch the candles before the first one
+  async function loadOlder(){
+    if (older || noMore || !data.length) return;
+    older = true; const my = gen;
+    try {
+      const k = await api(`/api/v3/klines?symbol=${sym}&interval=${iv}&limit=300&endTime=${data[0].ms - 1}`);
+      if (my !== gen) return;
+      if (!k.length){ noMore = true; return; }
+      const add = k.map(toBar).filter(c => c.time < data[0].time), r = ch.timeScale().getVisibleLogicalRange();
+      data = [...add, ...data]; if (data.length > 3000) noMore = true;
+      paint(false);
+      if (r) ch.timeScale().setVisibleLogicalRange({from: r.from + add.length, to: r.to + add.length});
+    } catch {} finally { older = false; }
+  }
+  ch.timeScale().subscribeVisibleLogicalRangeChange(r => { if (r && r.from < 8) loadOlder(); });
   async function load(range){
-    const [i, n] = RANGES[range] || RANGES['1D'], my = ++gen; iv = i;
+    const [i, n] = RANGES[range] || RANGES['1D'], my = ++gen; iv = i; noMore = false; older = false;
     msg.textContent = 'Loading chart…'; msg.hidden = false;
     try {
       const k = await api(`/api/v3/klines?symbol=${sym}&interval=${i}&limit=${n}`);
       if (my !== gen) return;
-      data = k.map(r => ({time: T(r[0]), o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +r[5]}));
-      msg.hidden = true; paint(); onRange && onRange(data);
+      data = k.map(toBar);
+      msg.hidden = true; paint(true); onRange && onRange(data);
       if (ws) ws.close();
       ws = new Stream([`${sym.toLowerCase()}@kline_${i}`], (st, d) => {
-        const b = d.k, t = T(b.t), c = {time: t, o: +b.o, h: +b.h, l: +b.l, c: +b.c, v: +b.v};
+        const b = d.k, t = T(b.t), c = {ms: b.t, time: t, o: +b.o, h: +b.h, l: +b.l, c: +b.c, v: +b.v};
         const last = data[data.length - 1]; if (!last) return;
-        if (t === last.time) data[data.length - 1] = c; else if (t > last.time){ data.push(c); if (data.length > n) data.shift(); } else return;
+        if (t === last.time) data[data.length - 1] = c; else if (t > last.time) data.push(c); else return;
         main.update(ctype === 'candles' ? {time: t, open: c.o, high: c.h, low: c.l, close: c.c} : {time: t, value: c.c});
         onRange && onRange(data, true);
       });
     } catch (e){ if (my === gen){ msg.textContent = 'Could not load the chart. Check your connection.'; msg.hidden = false; } }
   }
+
+  /* ---- Price levels drawn over the chart: entry, TP, SL, liquidation, orders. TP/SL can be dragged. ---- */
+  const ov = document.createElement('div'); ov.className = 'ov'; box.parentNode.appendChild(ov);
+  let sig = '', drag = null, raf = 0;
+  const yOf = p => main ? main.priceToCoordinate(p) : null;
+  const pOf = y => main ? main.coordinateToPrice(y) : null;
+  const paneH = () => box.clientHeight - (ch.timeScale().height() || 0);
+  function rebuild(lv){
+    ov.innerHTML = lv.map(l => `<div class="lv lv-${l.kind}" data-lv="${l.id}" style="--c:${l.color}">
+      <i class="lv-line"></i>
+      <span class="lv-row"><span class="lv-pill${l.drop ? ' drag' : ''}${l.tap ? ' tap' : ''}" data-lvp="${l.id}">${l.drop ? '<em class="grip"></em>' : ''}<span class="lv-t">${l.label}</span>${l.remove ? `<button class="lv-x" data-lvx="${l.id}" aria-label="Remove">×</button>` : ''}</span>
+      ${(l.chips || []).map(c => `<span class="lv-chip lv-chip-${c.k}" data-lvc="${l.id}:${c.k}" style="--c:${c.color}"><em class="grip"></em>${c.label}</span>`).join('')}</span>
+      <span class="lv-tag num">${fmtP(l.price)}</span></div>`).join('');
+  }
+  function place(){
+    raf = requestAnimationFrame(place);
+    const lv = getLevels(), s2 = lv.map(l => l.id + ':' + (l.chips || []).map(c => c.k).join('') + (l.remove ? 'x' : '')).join('|');
+    if (!drag && s2 !== sig){ sig = s2; rebuild(lv); }
+    const H = paneH(), W = box.clientWidth - (ch.priceScale('right').width() || 0);
+    ov.style.setProperty('--pw', W + 'px');
+    for (const l of lv){
+      const el = ov.querySelector(`[data-lv="${CSS.escape(l.id)}"]`); if (!el) continue;
+      if (drag && drag.id === l.id) continue;
+      const y = yOf(l.price);
+      el.hidden = y == null || y < -2 || y > H + 2;
+      if (y != null) el.style.transform = `translateY(${y.toFixed(1)}px)`;
+      const t = el.querySelector('.lv-t'); if (t.innerHTML !== l.label) t.innerHTML = l.label;
+      el.querySelector('.lv-tag').textContent = fmtP(l.price);
+    }
+  }
+  raf = requestAnimationFrame(place);
+  // Drag a TP / SL line, or pull a TP / SL chip off the entry line
+  ov.addEventListener('pointerdown', e => {
+    const pill = e.target.closest('[data-lvp]'), chip = e.target.closest('[data-lvc]');
+    if (e.target.closest('[data-lvx]')) return;
+    const lv = getLevels();
+    if (chip){
+      const [id, k] = chip.dataset.lvc.split(':'), l = lv.find(x => x.id === id), c = l && (l.chips || []).find(x => x.k === k); if (!c) return;
+      const ghost = document.createElement('div'); ghost.className = 'lv lv-ghost'; ghost.style.setProperty('--c', c.color);
+      ghost.innerHTML = `<i class="lv-line"></i><span class="lv-row"><span class="lv-pill drag"><em class="grip"></em><span class="lv-t">${c.label}</span></span></span><span class="lv-tag num"></span>`;
+      ov.appendChild(ghost); chip.style.visibility = 'hidden';
+      drag = {id: 'ghost', el: ghost, drop: c.drop, preview: c.preview, label: c.label, chip};
+    } else if (pill){
+      const l = lv.find(x => x.id === pill.dataset.lvp); if (!l) return;
+      if (!l.drop){ if (l.tap){ drag = {tap: l.tap, x: e.clientX, y: e.clientY, id: null}; } return; }
+      drag = {id: l.id, el: pill.closest('.lv'), drop: l.drop, preview: l.preview, label: l.labelBase || ''};
+    } else return;
+    e.preventDefault(); e.stopPropagation();
+    try { (chip || pill).setPointerCapture(e.pointerId); } catch {} drag.el && drag.el.classList.add('on'); haptic(6);
+    move(e);
+  });
+  function move(e){
+    if (!drag || !drag.el) return;
+    const r = box.getBoundingClientRect(), y = clamp(e.clientY - r.top, 0, paneH()), p = pOf(y);
+    if (p == null) return;
+    drag.price = p;
+    drag.el.style.transform = `translateY(${y}px)`;
+    drag.el.querySelector('.lv-tag').textContent = fmtP(p);
+    drag.el.querySelector('.lv-t').innerHTML = drag.preview ? drag.preview(p) : fmtP(p);
+  }
+  const onMove = e => { if (drag && drag.el){ e.preventDefault(); move(e); } };
+  addEventListener('pointermove', onMove, {passive: false});
+  const up = e => {
+    if (!drag) return; const d = drag; drag = null; sig = '';
+    if (d.tap){ if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) d.tap(); return; }
+    if (d.id === 'ghost'){ d.el.remove(); d.chip.style.visibility = ''; }
+    if (d.price != null) d.drop(+d.price.toPrecision(10));
+  };
+  addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  ov.addEventListener('click', e => { const x = e.target.closest('[data-lvx]'); if (!x) return; const l = getLevels().find(y => y.id === x.dataset.lvx); l && l.remove(); sig = ''; });
+
   build();
   return {
     load, ch, get data(){ return data; }, get ctype(){ return ctype; },
     toggle(){ ctype = ctype === 'line' ? 'candles' : 'line'; S.ctype = ctype; save(); build(); },
-    repaint: paint,
-    destroy(){ gen++; if (ws) ws.close(); try { ch.remove(); } catch {} }
+    repaint: () => paint(false),
+    setLevels(fn){ getLevels = () => { try { return fn() || []; } catch (e){ console.warn(e); return []; } }; sig = ''; },
+    destroy(){ gen++; cancelAnimationFrame(raf); removeEventListener('pointermove', onMove); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (ws) ws.close(); try { ch.remove(); } catch {} }
   };
 }
 function emaArr(v, n){ const o = new Array(v.length).fill(null), k = 2 / (n + 1); let p = null, s = 0;
@@ -1008,7 +1131,8 @@ function marketTop(sym, perp){
     <button class="ib" data-mk="more" aria-label="More">${ICON.more}</button></div>
     <div id="mk-px"><div class="big-price num">${priceOf(sym) ? '$' + fmtP(priceOf(sym)) : '$—'}</div><div class="chg num" style="font-weight:600;margin-top:2px">&nbsp;</div></div>
     <div class="chart-box"><div class="ch"></div><div class="chart-msg">Loading chart…</div></div>
-    <div class="ch-bar">${Object.keys(RANGES).map(r => `<button data-rg="${r}" class="${r === S.range ? 'on' : ''}">${r}</button>`).join('')}<span class="sp"></span><button class="ico" data-mk="ctype" aria-label="Line or candles">${S.ctype === 'candles' ? ICON.line : ICON.candle}</button></div>`;
+    <div class="ch-bar">${Object.keys(RANGES).map(r => `<button data-rg="${r}" class="${r === S.range ? 'on' : ''}">${r}</button>`).join('')}<span class="sp"></span><button class="ico" data-mk="ctype" aria-label="Line or candles">${S.ctype === 'candles' ? ICON.line : ICON.candle}</button></div>
+    <p class="chart-hint">Pinch to zoom · swipe sideways to go back in time · press and hold to read a price</p>`;
 }
 function wireMarket(w, L, sym, perp, paintLive){
   const box = w.querySelector('.chart-box .ch'), msg = w.querySelector('.chart-msg'), px = w.querySelector('#mk-px');
@@ -1065,6 +1189,73 @@ function chartMenu(sym, perp, chart){
   })});
 }
 
+/* ---------- Lines on the chart (entry, TP, SL, liquidation, orders) ---------- */
+const LV_BUY = '#7f9cf5', LV_SELL = '#c39bd3';
+function spotLevels(sym){
+  const a = base(sym);
+  return () => {
+    const h = S.holdings[a], px = priceOf(sym), out = [];
+    const res = p => h ? h.qty * p - h.cost : 0;
+    const pv = t => p => `${t} <b class="${cls(res(p))}">${fmtSigned(res(p))}</b>`;
+    if (h){
+      const pnl = px ? res(px) : 0, has = t => S.orders.some(o => o.sym === sym && o.tag === t);
+      out.push({id: 'avg', kind: 'entry', price: h.cost / h.qty, color: ACC, fit: true, label: `${fmtQ(h.qty)} ${esc(a)} <b class="${cls(pnl)}">${fmtSigned(pnl)}</b>`,
+        chips: [!has('tp') && {k: 'tp', label: 'TP', color: G, preview: pv('TP'), drop: p => setSpotTpSl(sym, 'tp', p)},
+                !has('sl') && {k: 'sl', label: 'SL', color: R, preview: pv('SL'), drop: p => setSpotTpSl(sym, 'sl', p)}].filter(Boolean)});
+    }
+    for (const o of S.orders.filter(o => o.sym === sym)){
+      const t = o.tag, lab = t ? pv(t.toUpperCase()) : p => `${o.side === 'buy' ? 'Buy' : 'Sell'} ${fmtUSD(o.qty * p)}`;
+      out.push({id: o.id, kind: t || 'order', price: o.price, color: t === 'tp' ? G : t === 'sl' ? R : o.side === 'buy' ? LV_BUY : LV_SELL, fit: true,
+        label: lab(o.price), preview: lab, drop: p => moveOrder(o.id, p), remove: () => { S.orders = S.orders.filter(x => x.id !== o.id); save(); syncStream(); toast(t ? `${t === 'tp' ? 'Take profit' : 'Stop loss'} removed.` : 'Order cancelled.', 'ok'); dirty(); }});
+    }
+    return out;
+  };
+}
+function setSpotTpSl(sym, tag, p){
+  const a = base(sym), h = S.holdings[a], m = priceOf(sym); if (!h || !m) return;
+  if (tag === 'tp' && p <= m) return toast('Take profit must be above the current price.', 'err');
+  if (tag === 'sl' && p >= m) return toast('Stop loss must be below the current price.', 'err');
+  S.orders = S.orders.filter(o => !(o.sym === sym && o.tag === tag));
+  S.orders.unshift({id: uid(), ts: Date.now(), sym, side: 'sell', type: tag === 'tp' ? 'limit' : 'stop', qty: h.qty, price: p, oco: 'x-' + a, all: true, tag});
+  save(); syncStream(); dirty(); haptic(12);
+  toast(`${tag === 'tp' ? 'Take profit' : 'Stop loss'} at $${fmtP(p)} · sells all your ${a} · <span class="${cls(h.qty * p - h.cost)}">${fmtSigned(h.qty * p - h.cost)}</span>`, 'ok');
+}
+function moveOrder(id, p){
+  const o = S.orders.find(x => x.id === id), m = priceOf(o?.sym); if (!o || !m) return;
+  const above = o.tag === 'tp' || (!o.tag && o.side === 'sell');
+  if (above && p <= m) return toast(`${o.tag ? 'Take profit' : 'A sell limit'} must be above the current price.`, 'err');
+  if (!above && p >= m) return toast(`${o.tag ? 'Stop loss' : 'A buy limit'} must be below the current price.`, 'err');
+  o.price = p; save(); dirty(); haptic(12);
+  toast(`${o.tag === 'tp' ? 'Take profit' : o.tag === 'sl' ? 'Stop loss' : 'Order'} moved to $${fmtP(p)}.`, 'ok');
+}
+function perpLevels(sym){
+  return () => {
+    const out = [];
+    for (const p of S.positions.filter(x => x.sym === sym)){
+      const dir = p.side === 'long' ? 1 : -1, res = x => (x - p.entry) * p.qty * dir, u = posUpnl(p);
+      const pv = t => x => `${t} <b class="${cls(res(x))}">${fmtSigned(res(x))}</b>`;
+      out.push({id: 'e' + p.id, kind: 'entry', price: p.entry, color: ACC, fit: true, tap: () => openTpSl(p),
+        label: `${p.side === 'long' ? 'Long' : 'Short'} ${p.lev}x <b class="${cls(u)}">${fmtSigned(u)}</b>`,
+        chips: [!p.tp && {k: 'tp', label: 'TP', color: G, preview: pv('TP'), drop: x => setPerpLevel(p, 'tp', x)},
+                !p.sl && {k: 'sl', label: 'SL', color: R, preview: pv('SL'), drop: x => setPerpLevel(p, 'sl', x)}].filter(Boolean)});
+      for (const k of ['tp', 'sl']) if (p[k]) out.push({id: k + p.id, kind: k, price: p[k], color: k === 'tp' ? G : R, fit: true, label: pv(k.toUpperCase())(p[k]), preview: pv(k.toUpperCase()),
+        drop: x => setPerpLevel(p, k, x), remove: () => { p[k] = null; save(); dirty(); toast(`${k === 'tp' ? 'Take profit' : 'Stop loss'} removed.`, 'ok'); }});
+      out.push({id: 'l' + p.id, kind: 'liq', price: p.liq, color: R, label: 'Liquidation'});
+    }
+    return out;
+  };
+}
+function setPerpLevel(p, k, x){
+  const long = p.side === 'long', m = priceOf(p.sym) ?? p.entry;
+  if (!S.positions.includes(p)) return;
+  if (k === 'tp' && (long ? x <= m : x >= m)) return toast(`Take profit must be ${long ? 'above' : 'below'} the current price.`, 'err');
+  if (k === 'sl' && (long ? x >= m : x <= m)) return toast(`Stop loss must be ${long ? 'below' : 'above'} the current price.`, 'err');
+  if (k === 'sl' && (long ? x <= p.liq : x >= p.liq)) return toast('Stop loss is past the liquidation price, so it would never fire.', 'err');
+  p[k] = x; save(); dirty(); haptic(12);
+  const r = (x - p.entry) * p.qty * (long ? 1 : -1);
+  toast(`${k === 'tp' ? 'Take profit' : 'Stop loss'} at $${fmtP(x)} · <span class="${cls(r)}">${fmtSigned(r)}</span>`, 'ok');
+}
+
 /* ---------- Coin page (spot) ---------- */
 function openToken(sym){
   if (!sym) return;
@@ -1094,7 +1285,8 @@ function openToken(sym){
       w.querySelector('#tp-hist').innerHTML = hist.length ? hist.map(histRow).join('') : '<p class="sub" style="margin:4px 2px">No trades in this coin yet.</p>';
       w.querySelector('#tp-foot').innerHTML = h ? `<button class="btn dark" data-tp="sell">Sell</button><button class="btn gold" data-tp="buy">Buy more</button>` : `<button class="btn gold" data-tp="buy">Buy ${esc(a)}</button>`;
     };
-    wireMarket(w, L, sym, false, paintLive);
+    const chart = wireMarket(w, L, sym, false, paintLive);
+    chart.setLevels(spotLevels(sym));
     paintLive(); paintNotes();
     const addNote = () => { const i = w.querySelector('#tp-note'), t = i.value.trim(); if (!t) return; (S.notes[sym] = S.notes[sym] || []).unshift({id: uid(), ts: Date.now(), t}); i.value = ''; i.blur(); save(); paintNotes(); toast('Note saved.', 'ok'); };
     w.querySelector('#tp-note').addEventListener('keydown', e => { if (e.key === 'Enter') addNote(); });
@@ -1140,7 +1332,8 @@ function openPerp(sym){
         <h2 class="h2">History</h2>${S.history.filter(x => x.sym === sym && x.type === 'perp').slice(0, 20).map(histRow).join('') || '<p class="sub" style="margin:4px 2px">No perp trades in this coin yet.</p>'}`;
       w.querySelector('#pp-foot').innerHTML = levOn() || mine.length ? `<button class="btn red" data-pp="short">Short</button><button class="btn gold" data-pp="long">Long</button>` : `<button class="btn gold wide" data-pp="enable">Turn on leverage</button>`;
     };
-    wireMarket(w, L, sym, true, paintLive);
+    const chart = wireMarket(w, L, sym, true, paintLive);
+    chart.setLevels(perpLevels(sym));
     paintLive();
     w.addEventListener('click', e => {
       const b = e.target.closest('[data-pp]'); if (!b) return;

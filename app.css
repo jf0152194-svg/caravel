@@ -209,7 +209,7 @@ body.drawer-open .drawer-bg{opacity:1;pointer-events:auto}
 
 /* ---------- Token page ---------- */
 .big-price{font-size:40px;font-weight:300;letter-spacing:-.035em;line-height:1.1}
-.chart-box{position:relative;height:290px;margin:12px -16px 0}
+.chart-box{position:relative;height:340px;margin:12px -16px 0}
 .chart-box .ch{position:absolute;inset:0}
 .chart-msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--muted);font-size:14px;padding:20px}
 .ch-bar{display:flex;align-items:center;gap:2px;margin-top:8px}
@@ -408,3 +408,33 @@ body.drawer-open .drawer,.drawer.drag{visibility:visible;transition:transform .4
 body:has(#splash) .shell{animation:app-in .6s var(--spring) 1.4s both}
 @keyframes app-in{from{transform:scale(.97);opacity:0}}
 @media (prefers-reduced-motion:reduce){#splash{display:none}}
+
+/* portfolio scrub */
+.spark{touch-action:pan-y;cursor:crosshair}
+.spark .sc-line{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.3);opacity:0;pointer-events:none}
+.spark.scrub i{animation:none;box-shadow:0 0 0 6px rgba(239,196,88,.22)}
+
+/* ---------- Price lines on the chart (entry, TP, SL, liquidation, orders) ---------- */
+.ov{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
+.lv{position:absolute;left:0;top:0;width:var(--pw,100%);height:0;will-change:transform}
+.lv-line{position:absolute;left:0;right:0;top:0;border-top:1px dashed var(--c);opacity:.8}
+.lv-entry .lv-line{border-top-style:solid;opacity:.9} .lv-liq .lv-line{opacity:.45}
+.lv-row{position:absolute;left:44px;top:0;transform:translateY(-50%);display:flex;align-items:center;gap:6px}
+.lv-pill{position:relative;display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:14px;
+  background:rgba(12,12,14,.9);border:1px solid var(--c);font-size:12px;font-weight:600;white-space:nowrap;pointer-events:auto;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:transform .2s var(--spring),box-shadow .2s}
+.lv-pill b{font-weight:700}
+.lv-pill.drag,.lv-chip{cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none}
+.lv-pill.tap{cursor:pointer}
+.lv-liq .lv-pill{border-style:dashed;color:var(--r);background:rgba(12,12,14,.7);font-size:11px;height:24px}
+.lv.on .lv-pill{transform:scale(1.06);box-shadow:0 0 0 4px rgba(255,255,255,.08)}
+.lv.on .lv-line{opacity:1;border-top-style:solid}
+.grip{width:6px;height:11px;flex:none;background:radial-gradient(circle,var(--c) 1.1px,transparent 1.4px) 0 0/3px 3.7px}
+.lv-x{width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.12);font-size:14px;line-height:1;display:grid;place-items:center;margin-right:-4px}
+.lv-chip{position:relative;display:flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:13px;background:rgba(12,12,14,.9);border:1px dashed var(--c);
+  color:var(--c);font-size:12px;font-weight:700;pointer-events:auto}
+.lv-tag{position:absolute;left:100%;top:0;transform:translateY(-50%);padding:2px 6px;border-radius:5px;background:var(--c);color:#000;font-size:10.5px;font-weight:700;white-space:nowrap}
+.lv-liq .lv-tag{opacity:.75}
+.lv-ghost .lv-line{border-top-style:solid;opacity:1}
+.chart-hint{font-size:12px;color:var(--dim);text-align:center;margin-top:6px}
+.chart-box,#mk-px{user-select:none;-webkit-user-select:none}
