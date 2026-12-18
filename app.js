@@ -21,7 +21,8 @@ const PERPS = ['BTC','ETH','SOL','XRP','DOGE','BNB','SUI','ADA','LINK','AVAX','L
 const LEVCAP = {BTC:40, ETH:25, SOL:20, XRP:20, DOGE:20, BNB:20};
 const levCap = a => LEVCAP[a] || 10;
 const STABLE = /^(USDC|FDUSD|TUSD|USDP|DAI|EUR|EURI|BUSD|USD1|XUSD|BFUSD|AEUR|PAXG|WBTC|WBETH)$/;
-const G = '#3dd68c', R = '#ff6b6b', ACC = '#efc458';
+const G = '#3dd68c', R = '#ff6b6b';
+let ACC = '#efc458';  // accent colour, chosen in Appearance
 
 /* ---------------- Utilities ---------------- */
 const $ = s => document.querySelector(s);
@@ -44,6 +45,9 @@ const nameOf = a => NAMES[a] || GMETA.n[a] || a;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const T = ms => Math.floor(ms / 1000) - new Date(ms).getTimezoneOffset() * 60;  // chart shows local time
 const ICON = {
+  eye: '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  eyeoff: '<svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.5 4.5-1.2"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
+  brush: '<svg viewBox="0 0 24 24"><path d="M9.5 14.5 19 5a2 2 0 0 1 2.8 2.8l-9.5 9.5"/><path d="M7.5 14.5c-2 0-3.5 1.6-3.5 3.5 0 1.2-.7 2-2 2.5 1 .8 2.6 1.5 4.5 1.5 2.8 0 4.5-2 4.5-4.5a3 3 0 0 0-3.5-3z"/></svg>',
   back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
   more: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>',
   star: '<svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
@@ -112,7 +116,17 @@ function toast(msg, type = ''){
   el.addEventListener('pointerup', e => { if (y0 == null) return; const dy = e.clientY - y0; y0 = null;
     if ((snack ? dy > 20 : dy < -20) || (!e.target.closest('button') && Math.abs(dy) < 6)) bye(); });
 }
-function haptic(ms = 8){ try { navigator.vibrate && navigator.vibrate(ms); } catch {} }
+let HAP_EL = null;
+function haptic(ms = 8){
+  try {
+    if (S.look.hap === false) return;
+    if (navigator.vibrate) return navigator.vibrate(ms);
+    // iPhone: Safari has no vibrate(), but tapping a native switch gives a light tap (iOS 18 and later)
+    if (!HAP_EL){ HAP_EL = document.createElement('label'); HAP_EL.setAttribute('aria-hidden', 'true'); HAP_EL.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
+      HAP_EL.innerHTML = '<input type="checkbox" switch tabindex="-1">'; document.body.appendChild(HAP_EL); }
+    HAP_EL.click();
+  } catch {}
+}
 
 const LAYERS = [];  // open pages and sheets, top last
 function layerChanged(){ document.body.classList.toggle('layer-open', LAYERS.length > 0); }
@@ -181,6 +195,24 @@ function closeModal(){ if (MODAL) closeLayer(MODAL); MODAL = null; }
 
 /* ---------------- Saved state ---------------- */
 const STORE = 'nova.v1';
+/* ---------- Appearance (backgrounds, accent, chart look, Home layout, text, sounds) ---------- */
+const LOOK_DEF = () => ({bg: 'aurora', acc: 'gold', line: 'area', candle: 'candles', w: 2, lcol: 'white', grid: true, cs: 'classic',
+  home: [['cash', true], ['league', true], ['alloc', true], ['tokens', true], ['perps', true], ['mood', true], ['watch', true]], hide: false,
+  banLive: false, ring: true, fs: 'M', dense: false, snd: 'soft', hap: true});
+const ACCENTS = {gold: ['Gold', '#efc458', '#f7d57a'], mint: ['Mint', '#5ee6b0', '#8ff0c9'], ice: ['Ice', '#7cc4ff', '#a9d8ff'], violet: ['Violet', '#b49bff', '#cdbdff'], rose: ['Rose', '#ff8fb1', '#ffb3c9'], white: ['White', '#f5f5f7', '#ffffff']};
+const BGS = {aurora: 'Aurora', sky: 'Night sky', sea: 'Sea lines', nebula: 'Nebula', grain: 'Grain', none: 'Pure black'};
+const CANDLE_SETS = {classic: ['Green / red', '#3dd68c', '#ff6b6b'], cb: ['Blue / orange', '#4ea4ff', '#ff9f40'], mono: ['Mono', '#f5f5f7', '#5c5c61'], hollow: ['Hollow', '#3dd68c', '#ff6b6b']};
+const HOME_BLOCKS = {cash: 'Cash & perps cards', league: 'League', alloc: 'Allocation bar', tokens: 'Your tokens', perps: 'Open perps', mood: 'Market mood', watch: 'Watchlist'};
+const FS = {S: .92, M: 1, L: 1.08, XL: 1.16};
+function applyLook(){
+  const L = S.look, a = ACCENTS[L.acc] || ACCENTS.gold, root = document.documentElement.style, b = document.body;
+  ACC = a[1]; root.setProperty('--acc', a[1]); root.setProperty('--acc2', a[2]);
+  try { ALC[0] = ACC; } catch {}
+  const fx = document.getElementById('bgfx'); if (fx) fx.className = 'bg-' + (BGS[L.bg] ? L.bg : 'none');
+  root.setProperty('--fs', FS[L.fs] || 1);
+  b.classList.toggle('dense', !!L.dense); b.classList.toggle('no-ring', !L.ring);
+}
+
 const defaultState = () => ({
   cash: START_CASH, holdings: {}, orders: [], history: [], alerts: [], alertLog: [], drawings: {},
   watch: [...DEFAULT_WATCH], symbol: 'BTCUSDT', interval: '1h',
@@ -188,7 +220,8 @@ const defaultState = () => ({
   osc: {id: 'osc', type: 'rsi', p: {len: 14}, color: '#a78bfa', on: true},
   ctype: 'line', scale: 'normal', theme: 'dark', positions: [], mode: 'spot', lev: 10, eqHist: [], pnlRange: '1D',
   smart: [], streak: {n: 0, last: '', best: 0}, badges: [], league: [], calm: false,
-  recurring: [], notes: {}, mini: {ema20: false, ema50: false, bb: false, vol: false}, range: '1D', sound: true
+  recurring: [], notes: {}, mini: {ema20: false, ema50: false, bb: false, vol: false}, range: '1D', sound: true,
+  look: {}
 });
 let S;
 try { S = Object.assign(defaultState(), JSON.parse(localStorage.getItem(STORE) || '{}')); } catch { S = defaultState(); }
@@ -202,12 +235,18 @@ try { S = Object.assign(defaultState(), JSON.parse(localStorage.getItem(STORE) |
   if (!S.watch.length) S.watch = [...DEFAULT_WATCH];
   S.orders = S.orders.filter(o => !o.oco); // spot TP / SL was removed (perps only)
   S.lev = clamp(Math.round(+S.lev) || 10, 1, MAX_LEV);
+  S.look = Object.assign(LOOK_DEF(), S.look && typeof S.look === 'object' ? S.look : {});
+  if (!Array.isArray(S.look.home)) S.look.home = LOOK_DEF().home;
+  for (const k of LOOK_DEF().home.map(x => x[0])) if (!S.look.home.some(x => x[0] === k)) S.look.home.push([k, true]);
+  if (S.sound === false && !S.look.sndSet){ S.look.snd = 'off'; S.look.sndSet = true; }
   if (!S.profile) S.profile = {name: 'Trader', handle: 'caravel', emoji: ''};
   const pr = S.profile;
   pr.name = pr.name || 'Trader'; pr.handle = pr.handle || 'caravel';
   pr.bio = pr.bio || ''; pr.loc = pr.loc || ''; pr.link = pr.link || ''; pr.coins = Array.isArray(pr.coins) ? pr.coins : [];
   if (!pr.joined){ const ts = [Date.now(), ...S.history.map(h => h.ts), ...(S.eqHist[0] ? [S.eqHist[0][0]] : [])]; pr.joined = Math.min(...ts); }
 })();
+applyLook();
+document.addEventListener('visibilitychange', () => document.body.classList.toggle('bg-pause', document.hidden));
 function save(){
   try { localStorage.setItem(STORE, JSON.stringify(S)); }
   catch { toast('Your browser storage is full. Try a smaller profile picture.', 'err'); }
@@ -468,11 +507,17 @@ function closePosition(p, price, act = 'close', frac = 1){
   return realized;
 }
 const ACT_LABEL = {open: 'Open', close: 'Close', tp: 'Take profit', sl: 'Stop loss', liq: 'Liquidated'};
-function beep(){
-  if (S.sound === false) return;
-  try { const ac = new (window.AudioContext || window.webkitAudioContext)(), o = ac.createOscillator(), g = ac.createGain();
-    o.frequency.value = 880; g.gain.setValueAtTime(.06, ac.currentTime); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + .35);
-    o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + .35); } catch {}
+const SOUNDS = {soft: 'Soft', chime: 'Chime', sonar: 'Sonar', off: 'Off'};
+let AC = null;
+function beep(style = S.look.snd){
+  if (!style || style === 'off') return;
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const t0 = AC.currentTime;
+    const note = (f, at, len, type = 'sine', vol = .06) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(.0001, t0 + at); g.gain.exponentialRampToValueAtTime(vol, t0 + at + .012); g.gain.exponentialRampToValueAtTime(.0001, t0 + at + len);
+      o.connect(g); g.connect(AC.destination); o.start(t0 + at); o.stop(t0 + at + len + .02); };
+    if (style === 'chime'){ note(1046.5, 0, .5); note(1568, .09, .6, 'sine', .045); }
+    else if (style === 'sonar'){ note(620, 0, .9, 'sine', .07); note(1240, 0, .25, 'triangle', .02); }
+    else note(880, 0, .35); } catch {}
 }
 // Every live price: fill limit orders, hit TP / SL / liquidation
 function onPrice(sym, price){
@@ -854,33 +899,39 @@ function renderHome(v){
   const rlabel = {'1D': 'today', '1W': 'this week', '1M': 'this month', All: 'all time'}[S.pnlRange];
   const pv = perpValue(), pu = S.positions.reduce((s, p) => s + posUpnl(p), 0);
   const sent = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT'].map(s => { loadSentiment(s); return sentiCard(s); }).join('');
+  const hide = S.look.hide, blocks = {
+    cash: () => `<div class="bal2">
+      <button data-go="cash"><small>${ICON.wallet}Cash</small><b class="num">${hide ? '•••••' : fmtUSD(freeCash())}</b></button>
+      <button data-tab-go="perps"><small>${ICON.bolt}Perps</small><b class="num">${hide ? '•••••' : fmtUSD(pv)}</b>${S.positions.length && !hide ? `<small class="num ${cls(pu)}">${fmtSigned(pu)}</small>` : ''}</button>
+    </div>`,
+    league: () => leaguePill(),
+    alloc: () => ready ? allocHTML(holds, pv, eq) : '',
+    tokens: () => `<h2 class="h2">Tokens</h2>
+    ${holds.length ? holds.map(({a, h, v: val}) => { const pnl = val - h.cost;
+      return rowCoin(a + 'USDT', {sub: hide ? esc(a) : `${fmtQ(h.qty)} ${esc(a)}`, right: hide ? '•••••' : fmtUSD(val), rsub: `<span class="${cls(pnl)}">${hide ? fmtPct(h.cost ? pnl / h.cost * 100 : 0) : fmtSigned(pnl)}</span>`}); }).join('')
+      : `<button class="row" data-quick="BTCUSDT">${coinHTML('BTC')}<span class="nm"><b>Buy $100 of Bitcoin</b><small>Your first trade, with paper money</small></span><span class="vl"><b class="gold">${ICON.chev.replace('<svg', '<svg style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4"')}</b></span></button>`}`,
+    perps: () => S.positions.length ? `<h2 class="h2">Perps<small>${S.positions.length} open</small></h2>${S.positions.map(p => swipeRow(posRow(p), 'close:' + p.id, 'Close', 'red')).join('')}` : '',
+    mood: () => sent ? `<h2 class="h2">Market mood</h2><div class="hscroll">${sent}</div>` : '',
+    watch: () => `<h2 class="h2">Watchlist<small>${S.watch.length}</small></h2>
+    ${S.watch.map(s => swipeRow(rowCoin(s, {spark: true}), 'unwatch:' + s, 'Remove', 'red')).join('')}
+    ${S.watch.length ? '<p class="sw-hint">Swipe a row left to remove it.</p>' : ''}`
+  };
   v.innerHTML = `
     <div class="hero">
-      <small>Total balance</small>
-      <div class="bal num">${ready ? balParts(eq) : '<span>$—</span>'}</div>
-      <div class="chg num"><span class="${cls(chg)}">${fmtSigned(chg)}</span><span class="pill ${cls(chg)}">${fmtPct(pct)}</span><span class="muted" style="font-weight:500">${rlabel}</span></div>
+      <small>Total balance <button class="eye" data-hide aria-label="${hide ? 'Show' : 'Hide'} balances">${hide ? ICON.eyeoff : ICON.eye}</button></small>
+      <div class="bal num">${hide ? '<span class="masked">••••••</span>' : ready ? balParts(eq) : '<span>$—</span>'}</div>
+      <div class="chg num">${hide ? '' : `<span class="${cls(chg)}">${fmtSigned(chg)}</span>`}<span class="pill ${cls(chg)}">${fmtPct(pct)}</span><span class="muted" style="font-weight:500">${rlabel}</span></div>
     </div>
     <div class="spark" id="spark">${sp.svg}<b class="sc-line"></b><i style="left:calc(${sp.x}% - 4.5px);top:calc(${sp.y}% - 4.5px)"></i></div>
     <div class="ranges">${Object.keys(SPANS).map(r => `<button data-prange="${r}" class="${r === S.pnlRange ? 'on' : ''}">${r}</button>`).join('')}</div>
-    <div class="bal2">
-      <button data-go="cash"><small>${ICON.wallet}Cash</small><b class="num">${fmtUSD(freeCash())}</b></button>
-      <button data-tab-go="perps"><small>${ICON.bolt}Perps</small><b class="num">${fmtUSD(pv)}</b>${S.positions.length ? `<small class="num ${cls(pu)}">${fmtSigned(pu)}</small>` : ''}</button>
-    </div>
-    ${leaguePill()}
-    ${ready ? allocHTML(holds, pv, eq) : ''}
-    <h2 class="h2">Tokens</h2>
-    ${holds.length ? holds.map(({a, h, v: val}) => { const t = tickers[a + 'USDT'], pnl = val - h.cost;
-      return rowCoin(a + 'USDT', {sub: `${fmtQ(h.qty)} ${esc(a)}`, right: fmtUSD(val), rsub: `<span class="${cls(pnl)}">${fmtSigned(pnl)}</span>`}); }).join('')
-      : `<button class="row" data-quick="BTCUSDT">${coinHTML('BTC')}<span class="nm"><b>Buy $100 of Bitcoin</b><small>Your first trade, with paper money</small></span><span class="vl"><b class="gold">${ICON.chev.replace('<svg', '<svg style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4"')}</b></span></button>`}
-    ${S.positions.length ? `<h2 class="h2">Perps<small>${S.positions.length} open</small></h2>${S.positions.map(p => swipeRow(posRow(p), 'close:' + p.id, 'Close', 'red')).join('')}` : ''}
-    ${sent ? `<h2 class="h2">Market mood</h2><div class="hscroll">${sent}</div>` : ''}
-    <h2 class="h2">Watchlist<small>${S.watch.length}</small></h2>
-    ${S.watch.map(s => swipeRow(rowCoin(s, {spark: true}), 'unwatch:' + s, 'Remove', 'red')).join('')}
-    ${S.watch.length ? '<p class="sw-hint">Swipe a row left to remove it.</p>' : ''}
+    ${S.look.home.filter(([, on]) => on).map(([k]) => blocks[k] ? blocks[k]() : '').join('\n')}
+    <button class="pillbtn home-edit" data-look-home>Edit Home</button>
     <p class="pr-foot" style="margin-top:22px">Paper money only. Prices live from Binance.</p>`;
 }
 document.getElementById('views').addEventListener('click', e => {
   const t = e.target;
+  if (t.closest('[data-hide]')){ S.look.hide = !S.look.hide; save(); haptic(); return renderTab(true); }
+  if (t.closest('[data-look-home]')) return openHomeLayout();
   const r = t.closest('[data-prange]'); if (r){ S.pnlRange = r.dataset.prange; save(); return renderTab(true); }
   const tg = t.closest('[data-tab-go]'); if (tg) return setTab(tg.dataset.tabGo);
   const c = t.closest('[data-coin]'); if (c) return openToken(c.dataset.coin);
@@ -901,7 +952,7 @@ let HOME_SER = null, SCRUB = false;
     let k = 0; for (let i = 1; i < n; i++) if (Math.abs(H.ys[i][0] - fx) < Math.abs(H.ys[k][0] - fx)) k = i;
     const [t, v] = H.pts[k], [x, y] = H.ys[k], chg = v - H.startV, pct = H.startV ? chg / H.startV * 100 : 0;
     const hero = $('#v-home .hero');
-    hero.querySelector('.bal').innerHTML = balParts(v);
+    if (!S.look.hide) hero.querySelector('.bal').innerHTML = balParts(v);
     hero.querySelector('.chg').innerHTML = `<span class="${cls(chg)}">${fmtSigned(chg)}</span><span class="pill ${cls(chg)}">${fmtPct(pct)}</span><span class="muted" style="font-weight:500">${k === n - 1 ? 'now' : new Date(t).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}</span>`;
     sp.querySelector('i').style.cssText = `left:calc(${x}% - 4.5px);top:calc(${y}% - 4.5px)`;
     const ln = sp.querySelector('.sc-line'); ln.style.left = x + '%'; ln.style.opacity = 1;
@@ -1019,7 +1070,7 @@ function renderProfile(v){
     tab = all.length ? all.map(n => `<button class="note" data-coin="${n.s}" style="display:block;width:100%;text-align:left"><div class="meta">${coinHTML(base(n.s), true)}<b style="color:var(--text)">${esc(base(n.s))}</b> · ${fmtTime(n.ts)}</div><p>${esc(n.t)}</p></button>`).join('')
       : '<div class="empty"><b>No notes yet</b>Add a note on any coin page to remember why you traded.</div>';
   }
-  v.innerHTML = `<div class="px"><div class="px-banner" style="${bannerCSS()}"></div>
+  v.innerHTML = `<div class="px"><div class="px-banner${S.look.banLive && !pr.banner ? ' live' : ''}" style="${bannerCSS()}">${S.look.banLive && !pr.banner ? '<i></i><i></i>' : ''}</div>
     <div class="px-head">
       <div class="px-row1"><button class="px-av" data-pedit aria-label="Edit profile">${avatarHTML()}</button></div>
       <div class="px-name">${esc(pr.name)}${top ? `<span class="tbadge">Top ${top}%</span>` : ''}</div>
@@ -1096,7 +1147,7 @@ function renderDrawer(){
     <div class="dr-sec">Trading</div>
     ${it('stats', 'stats', 'Stats')}${it('history', 'clock', 'History', S.history.length || '')}${it('recurring', 'repeat', 'Recurring buys', S.recurring.length || '')}${it('orders', 'limit', 'Open orders', S.orders.length || '')}${it('watch', 'star', 'Watchlist', S.watch.length)}
     <div class="dr-sec">App</div>
-    ${it('cloud', 'cloud', 'Account & sync', signed ? 'On' : '')}${it('settings', 'gear', 'Settings')}${it('pro', 'chart', 'Advanced chart')}
+    ${it('cloud', 'cloud', 'Account & sync', signed ? 'On' : '')}${it('look', 'brush', 'Appearance')}${it('settings', 'gear', 'Settings')}${it('pro', 'chart', 'Advanced chart')}
     <div class="dr-sec">Help</div>
     ${it('learn', 'help', 'How perps work')}${it('help', 'help', 'Help & FAQ')}${it('privacy', 'lock', 'Privacy')}
     <div class="dr-foot"><span class="muted" style="font-size:12.5px">Caravel · paper trading</span><button class="pillbtn" data-dr="reset">Reset</button></div>`;
@@ -1111,7 +1162,7 @@ $('#drawer').addEventListener('click', e => {
   setTimeout(() => ({
     profile: () => setTab('profile'), stats: openStats, history: openHistory, recurring: openRecurringList, orders: openOrders,
     watch: openWatchlist, cloud: () => window.CaravelCloud ? CaravelCloud.open() : toast('Sync is not available right now.', 'warn'),
-    settings: openSettings, pro: () => openPro(S.symbol), learn: openLearn, help: openHelp,
+    settings: openSettings, look: openAppearance, pro: () => openPro(S.symbol), learn: openLearn, help: openHelp,
     privacy: () => { location.href = 'privacy.html'; }, reset: confirmReset
   })[k]?.(), 120);
 });
@@ -1216,7 +1267,8 @@ function openSettings(){
   const tg = (k, l, sub, on) => `<button class="pr-row" data-set="${k}"><span class="pr-l">${l}<small>${sub}</small></span><span class="toggle${on ? ' on' : ''}"><i></i></span></button>`;
   const lvl = {new: 'Beginner', some: 'Some experience', pro: 'Regular trader'}[S.level] || 'Not set';
   openSheet(`<header><h2>Settings</h2><button class="x-btn" data-close aria-label="Close">×</button></header><div class="pr">
-    <div class="pr-group">${tg('lev', 'Leverage (perps)', 'Show long / short with leverage', levOn())}${tg('sound', 'Sounds', 'A short tone when a stop, target or liquidation hits', S.sound !== false)}</div>
+    <div class="pr-group">${tg('lev', 'Leverage (perps)', 'Show long / short with leverage', levOn())}</div>
+    <div class="pr-group"><button class="pr-row" data-set="look"><span class="pr-l">Appearance<small>Background, colours, chart style, text size, sounds</small></span>${ICON.chev.replace('<svg', '<svg style="width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2.2"')}</button></div>
     <div class="pr-group"><button class="pr-row" data-set="level"><span class="pr-l">Experience<small>${lvl}</small></span>${ICON.chev.replace('<svg', '<svg style="width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2.2"')}</button>
       <button class="pr-row" data-set="cloud"><span class="pr-l">Account &amp; sync<small>Save your account to the cloud and use it on every device</small></span></button></div>
     <div class="pr-group"><button class="pr-row" data-set="reset"><span class="pr-l down">Reset paper account</span></button></div>
@@ -1224,11 +1276,84 @@ function openSettings(){
     const b = e.target.closest('[data-set]'); if (!b) return;
     const k = b.dataset.set;
     if (k === 'lev'){ S.showLev = !levOn(); save(); b.querySelector('.toggle').classList.toggle('on', levOn()); }
-    else if (k === 'sound'){ S.sound = S.sound === false; save(); b.querySelector('.toggle').classList.toggle('on', S.sound); }
+    else if (k === 'look'){ closeLayer(); openAppearance(); }
     else if (k === 'level'){ closeLayer(); openLevel(); }
     else if (k === 'cloud'){ closeLayer(); window.CaravelCloud && CaravelCloud.open(); }
     else if (k === 'reset'){ closeLayer(); confirmReset(); }
   })});
+}
+/* ---------- Appearance screen ---------- */
+function lookPreview(){
+  const L = S.look, [, up, dn] = CANDLE_SETS[L.cs] || CANDLE_SETS.classic, cl = [40, 46, 43, 52, 49, 58, 55, 63, 60, 68, 64, 72, 70, 78];
+  const y = v => 92 - (v - 34) * 1.6, grid = L.grid ? [25, 50, 75].map(g => `<path d="M0 ${g}H320" stroke="rgba(255,255,255,.06)"/>`).join('') : '';
+  if (S.ctype === 'candles'){
+    let po = 0, pc = 0;
+    const c = cl.map((v, i) => { const o = i ? cl[i - 1] : v - 4, h = Math.max(o, v) + 3, l = Math.min(o, v) - 3; if (L.candle !== 'ha') return [o, h, l, v];
+      const hc = (o + h + l + v) / 4, ho = i ? (po + pc) / 2 : (o + v) / 2; po = ho; pc = hc; return [ho, Math.max(h, ho, hc), Math.min(l, ho, hc), hc]; });
+    return `<svg viewBox="0 0 320 100">${grid}${c.map(([o, h, l, v], i) => { const x = 14 + i * 21.5, col = v >= o ? up : dn, hol = L.cs === 'hollow' && v >= o;
+      return `<path d="M${x} ${y(h)}V${y(l)}" stroke="${col}" stroke-width="1.5"/><rect x="${x - 6}" y="${y(Math.max(o, v))}" width="12" height="${Math.max(2, Math.abs(y(o) - y(v)))}" rx="2" fill="${hol ? 'none' : col}" stroke="${col}" stroke-width="${hol ? 1.5 : 0}"/>`; }).join('')}</svg>`;
+  }
+  const col = L.lcol === 'acc' ? ACC : L.lcol === 'trend' ? G : '#f5f5f7', pts = cl.map((v, i) => `${(i / (cl.length - 1) * 320).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  return `<svg viewBox="0 0 320 100"><defs><linearGradient id="lpg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".22"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>${grid}
+    ${L.line === 'area' ? `<polygon points="0,100 ${pts} 320,100" fill="url(#lpg)"/>` : ''}<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="${L.w}" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+function openAppearance(){
+  const seg = (k, opts, cur) => `<div class="seg2 lk-seg">${Object.entries(opts).map(([v, l]) => `<button data-lk="${k}" data-v="${v}" class="${String(cur) === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const tg = (k, l, sub, on) => `<button class="pr-row" data-lkt="${k}"><span class="pr-l">${l}<small>${sub}</small></span><span class="toggle${on ? ' on' : ''}"><i></i></span></button>`;
+  const html = () => { const L = S.look; return `<div class="pg-top"><button class="ib" data-back aria-label="Back">${ICON.back}</button><span class="pg-title"><b>Appearance</b><small>Saved to your account</small></span><span style="width:40px"></span></div>
+    <div class="lk">
+      <h3 class="lk-h">Background</h3>
+      <div class="lk-bgs">${Object.entries(BGS).map(([k, l]) => `<button data-lk="bg" data-v="${k}" class="${L.bg === k ? 'on' : ''}"><span class="lk-bgp bg-${k}"><i></i><i></i><i></i></span><small>${l}</small></button>`).join('')}</div>
+      <p class="lk-note">Moves slowly behind Home, Perps, League and Profile. It stops when the app is in the background or a chart is open, and stays still if Reduce Motion is on.</p>
+      <h3 class="lk-h">Accent colour</h3>
+      <div class="lk-accs">${Object.entries(ACCENTS).map(([k, [l, c]]) => `<button data-lk="acc" data-v="${k}" class="${L.acc === k ? 'on' : ''}" aria-label="${l}"><i style="background:${c}"></i><small>${l}</small></button>`).join('')}</div>
+      <h3 class="lk-h">Chart</h3>
+      <div class="lk-prev">${lookPreview()}</div>
+      ${seg('ctype', {area: 'Area', line: 'Line', candles: 'Candles', ha: 'Heikin-Ashi'}, S.ctype === 'candles' ? (L.candle === 'ha' ? 'ha' : 'candles') : L.line)}
+      ${S.ctype === 'candles' ? `<div class="lk-sub">Candle colours</div>${seg('cs', Object.fromEntries(Object.entries(CANDLE_SETS).map(([k, v]) => [k, v[0]])), L.cs)}`
+        : `<div class="lk-sub">Line colour</div>${seg('lcol', {white: 'White', acc: 'Accent', trend: 'Up / down'}, L.lcol)}<div class="lk-sub">Thickness</div>${seg('w', {1: 'Thin', 2: 'Regular', 3: 'Bold', 4: 'Heavy'}, L.w)}`}
+      <div class="pr-group" style="margin-top:12px">${tg('grid', 'Grid lines', 'Faint price lines across the chart', L.grid)}</div>
+      <h3 class="lk-h">Home</h3>
+      <div class="pr-group">${tg('hide', 'Hide balances', 'Show ••••• instead of amounts, e.g. in public', L.hide)}<button class="pr-row" data-lkgo="home"><span class="pr-l">Arrange Home<small>Show, hide and reorder the blocks</small></span>${ICON.chev.replace('<svg', '<svg style="width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2.2"')}</button></div>
+      <h3 class="lk-h">Profile</h3>
+      <div class="pr-group">${tg('banLive', 'Animated banner', 'Your banner colours drift slowly (not with your own photo)', L.banLive)}${tg('ring', 'Accent ring', 'A ring in your accent colour around your picture', L.ring)}</div>
+      <h3 class="lk-h">Text</h3>
+      <div class="lk-sub">Size</div>${seg('fs', {S: 'Small', M: 'Default', L: 'Large', XL: 'Larger'}, L.fs)}
+      <div class="pr-group" style="margin-top:12px">${tg('dense', 'Compact lists', 'Smaller rows, more coins on screen', L.dense)}</div>
+      <h3 class="lk-h">Sounds &amp; haptics</h3>
+      <div class="lk-sub">Alert sound (stops, targets, liquidations)</div>${seg('snd', SOUNDS, L.snd)}
+      <div class="pr-group" style="margin-top:12px">${tg('hap', 'Haptics', 'A light tap on actions (iPhone with iOS 18 or later, Android)', L.hap)}</div>
+      <button class="btn dark wide" style="margin-top:22px" data-lkreset>Reset appearance</button>
+      <p class="pr-foot">Everything here is saved with your account and follows you to other devices.</p>
+    </div>`; };
+  openPage(html(), {cls: 'look-pg', onMount: w => {
+    const pg = w.querySelector('.pg') || w, redraw = () => { const top = pg.scrollTop; pg.innerHTML = html(); pg.scrollTop = top; };
+    const done = () => { save(); applyLook(); dirty(); redraw(); };
+    w.addEventListener('click', e => {
+      if (e.target.closest('[data-back]')) return;
+      const b = e.target.closest('[data-lk]'), t = e.target.closest('[data-lkt]');
+      if (b){ const k = b.dataset.lk, v = b.dataset.v; haptic(6);
+        if (k === 'ctype'){ if (v === 'candles' || v === 'ha'){ S.ctype = 'candles'; S.look.candle = v; } else { S.ctype = 'line'; S.look.line = v; } }
+        else S.look[k] = k === 'w' ? +v : v;
+        if (k === 'snd') beep(v);
+        return done(); }
+      if (t){ const k = t.dataset.lkt; S.look[k] = !S.look[k]; haptic(6); return done(); }
+      if (e.target.closest('[data-lkgo]')) return openHomeLayout();
+      if (e.target.closest('[data-lkreset]')){ const keepHome = S.look.home; S.look = Object.assign(LOOK_DEF(), {home: keepHome}); S.ctype = 'line'; toast('Appearance reset.', 'ok'); return done(); }
+    });
+  }});
+}
+function openHomeLayout(){
+  const paint = w => { w.querySelector('#hl').innerHTML = S.look.home.map(([k, on], i) => `<div class="hist hl-row${on ? '' : ' off'}"><span class="nm"><b>${HOME_BLOCKS[k]}</b></span>
+    <button class="x-btn" style="width:36px;height:36px;font-size:16px" data-hup="${i}" aria-label="Move up">↑</button><button class="toggle${on ? ' on' : ''}" data-hon="${i}" aria-label="Show ${HOME_BLOCKS[k]}"><i></i></button></div>`).join(''); };
+  openSheet(`<header><h2>Arrange Home</h2><button class="x-btn" data-close aria-label="Close">×</button></header><p class="muted" style="margin:-4px 0 10px;font-size:14px">Your balance and chart always stay on top.</p><div id="hl"></div>`, {onMount: w => { paint(w);
+    w.addEventListener('click', e => {
+      const u = e.target.closest('[data-hup]'), o = e.target.closest('[data-hon]'), H = S.look.home;
+      if (u){ const i = +u.dataset.hup; if (i > 0){ [H[i - 1], H[i]] = [H[i], H[i - 1]]; } }
+      else if (o){ const i = +o.dataset.hon; H[i][1] = !H[i][1]; }
+      else return;
+      haptic(6); save(); paint(w); dirty();
+    }); }});
 }
 function openLevel(){
   openSheet(`<header><h2>How much have you traded?</h2><button class="x-btn" data-close aria-label="Close">×</button></header><div>${levelOpts()}</div>`, {onMount: w => w.addEventListener('click', e => {
@@ -1268,7 +1393,7 @@ function makeChart(box, msg, sym, onRange){
   if (!LC){ msg.textContent = 'Chart unavailable offline.'; return {destroy(){}, set(){}, load(){}, toggle(){}, repaint(){}, setLevels(){}, data: []}; }
   const ch = LC.createChart(box, {autoSize: true,
     layout: {background: {type: 'solid', color: 'transparent'}, textColor: '#8e8e93', fontFamily: 'Figtree, sans-serif', fontSize: 11, attributionLogo: false},
-    grid: {vertLines: {visible: false}, horzLines: {color: 'rgba(255,255,255,.04)'}},
+    grid: {vertLines: {visible: false}, horzLines: {visible: S.look.grid !== false, color: 'rgba(255,255,255,.05)'}},
     rightPriceScale: {visible: true, borderVisible: false, scaleMargins: {top: .1, bottom: .08}},
     timeScale: {visible: true, borderVisible: false, rightOffset: 4, timeVisible: true, secondsVisible: false, fixLeftEdge: false},
     crosshair: {mode: 0, vertLine: {color: 'rgba(255,255,255,.28)', width: 1, style: 0, labelVisible: false}, horzLine: {color: 'rgba(255,255,255,.18)', style: 2, labelBackgroundColor: '#2c2c2e'}},
@@ -1290,16 +1415,20 @@ function makeChart(box, msg, sym, onRange){
   };
   const build = () => {
     if (main) ch.removeSeries(main); extra.forEach(s => ch.removeSeries(s)); extra = [];
-    main = ctype === 'candles'
-      ? ch.addCandlestickSeries({upColor: G, downColor: R, borderVisible: false, wickUpColor: G, wickDownColor: R, priceLineVisible: false, lastValueVisible: true, autoscaleInfoProvider: autoscale})
-      : ch.addAreaSeries({lineColor: '#f5f5f7', topColor: 'rgba(245,245,247,.16)', bottomColor: 'rgba(245,245,247,0)', lineWidth: 2, priceLineVisible: false, lastValueVisible: true, crosshairMarkerRadius: 5, crosshairMarkerBackgroundColor: ACC, crosshairMarkerBorderColor: '#000', autoscaleInfoProvider: autoscale});
+    const L = S.look, [, up, dn] = CANDLE_SETS[L.cs] || CANDLE_SETS.classic, hollow = L.cs === 'hollow', common = {priceLineVisible: false, lastValueVisible: true, autoscaleInfoProvider: autoscale};
+    if (ctype === 'candles') main = ch.addCandlestickSeries({...common, upColor: hollow ? 'rgba(0,0,0,0)' : up, downColor: dn, borderVisible: hollow, borderUpColor: up, borderDownColor: dn, wickUpColor: up, wickDownColor: dn});
+    else {
+      const lw = clamp(+L.w || 2, 1, 4), mk = {crosshairMarkerRadius: 5, crosshairMarkerBackgroundColor: ACC, crosshairMarkerBorderColor: '#000'};
+      main = L.line === 'line' ? ch.addLineSeries({...common, ...mk, color: '#f5f5f7', lineWidth: lw}) : ch.addAreaSeries({...common, ...mk, lineColor: '#f5f5f7', topColor: 'rgba(245,245,247,.16)', bottomColor: 'rgba(245,245,247,0)', lineWidth: lw});
+    }
     paint(true);
   };
   const paint = fit => {
     if (!main || !data.length) return;
     const keep = fit ? null : ch.timeScale().getVisibleLogicalRange();
     const pd = prec(data[data.length - 1].c); main.applyOptions({priceFormat: {type: 'price', precision: pd, minMove: 10 ** -pd}});  // small coins need more decimals on the price axis
-    main.setData(ctype === 'candles' ? data.map(c => ({time: c.time, open: c.o, high: c.h, low: c.l, close: c.c})) : data.map(c => ({time: c.time, value: c.c})));
+    main.setData(bars());
+    if (ctype !== 'candles') lineColour();
     extra.forEach(s => ch.removeSeries(s)); extra = [];
     const cl = data.map(c => c.c), m = S.mini;
     const line = (vals, color, w = 1.5) => { const s = ch.addLineSeries({color, lineWidth: w, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false});
@@ -1310,6 +1439,19 @@ function makeChart(box, msg, sym, onRange){
     if (m.vol){ const s = ch.addHistogramSeries({priceScaleId: 'vol', priceFormat: {type: 'volume'}, priceLineVisible: false, lastValueVisible: false});
       ch.priceScale('vol').applyOptions({scaleMargins: {top: .82, bottom: 0}}); s.setData(data.map(c => ({time: c.time, value: c.v, color: c.c >= c.o ? 'rgba(61,214,140,.35)' : 'rgba(255,107,107,.35)'}))); extra.push(s); }
     if (fit) ch.timeScale().fitContent(); else if (keep) ch.timeScale().setVisibleLogicalRange(keep);
+  };
+  // Heikin-Ashi smooths candles: each one averages the last, so trends read more clearly
+  const bars = () => {
+    if (ctype !== 'candles') return data.map(c => ({time: c.time, value: c.c}));
+    if (S.look.candle !== 'ha') return data.map(c => ({time: c.time, open: c.o, high: c.h, low: c.l, close: c.c}));
+    let po = 0, pc = 0;
+    return data.map((c, i) => { const cl = (c.o + c.h + c.l + c.c) / 4, op = i ? (po + pc) / 2 : (c.o + c.c) / 2; po = op; pc = cl;
+      return {time: c.time, open: op, high: Math.max(c.h, op, cl), low: Math.min(c.l, op, cl), close: cl}; });
+  };
+  const lineColour = () => {
+    const lc = S.look.lcol, col = lc === 'acc' ? ACC : lc === 'trend' ? (data[data.length - 1].c >= data[0].c ? G : R) : '#f5f5f7';
+    const rgb = col.match(/\w\w/g).map(h => parseInt(h, 16)).join(',');
+    main.applyOptions(S.look.line === 'line' ? {color: col} : {lineColor: col, topColor: `rgba(${rgb},.18)`, bottomColor: `rgba(${rgb},0)`});
   };
   const toBar = r => ({ms: r[0], time: T(r[0]), o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +r[5]});
   // Scrolled to the left edge: fetch the candles before the first one
@@ -1340,7 +1482,8 @@ function makeChart(box, msg, sym, onRange){
         const t = T(ms), c = {ms, time: t, o: +o, h: +h, l: +l, c: +cl, v: +v};
         const last = data[data.length - 1]; if (!last) return;
         if (t === last.time) data[data.length - 1] = c; else if (t > last.time) data.push(c); else return;
-        main.update(ctype === 'candles' ? {time: t, open: c.o, high: c.h, low: c.l, close: c.c} : {time: t, value: c.c});
+        if (ctype === 'candles' && S.look.candle === 'ha'){ const hb = bars(); main.update(hb[hb.length - 1]); }
+        else main.update(ctype === 'candles' ? {time: t, open: c.o, high: c.h, low: c.l, close: c.c} : {time: t, value: c.c});
         onRange && onRange(data, true);
       };
       ws = isG(sym)
