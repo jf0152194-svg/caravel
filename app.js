@@ -1279,6 +1279,13 @@ function openEditProfile(){
   }});
 }
 
+/* Last time this device synced with the cloud (cloud.js keeps it in caravel.sync) */
+function syncedAgo(){
+  let at = 0; try { at = Date.parse(JSON.parse(localStorage.getItem('caravel.sync') || '{}').at) || 0; } catch {}
+  if (!at) return 'On';
+  const m = Math.round((Date.now() - at) / 60000);
+  return m < 1 ? 'Synced now' : m < 60 ? `Synced ${m}m ago` : m < 1440 ? `Synced ${Math.round(m / 60)}h ago` : `Synced ${Math.round(m / 1440)}d ago`;
+}
 /* ---------- Side drawer (swipe from the left edge, or tap the logo) ---------- */
 function renderDrawer(){
   const pr = S.profile, it = (k, ic, l, em = '') => `<button class="dr-it" data-dr="${k}">${ICON[ic]}<span>${l}</span>${em ? `<em>${em}</em>` : ''}</button>`;
@@ -1289,7 +1296,7 @@ function renderDrawer(){
     <div class="dr-sec">Trading</div>
     ${it('stats', 'stats', 'Stats')}${it('history', 'clock', 'History', S.history.length || '')}${it('recurring', 'repeat', 'Recurring buys', S.recurring.length || '')}${it('orders', 'limit', 'Open orders', S.orders.length || '')}${it('watch', 'star', 'Watchlist', S.watch.length)}
     <div class="dr-sec">App</div>
-    ${it('cloud', 'cloud', 'Account & sync', signed ? 'On' : '')}${it('look', 'brush', 'Appearance')}${it('settings', 'gear', 'Settings')}
+    ${it('cloud', 'cloud', 'Account & sync', signed ? syncedAgo() : '')}${it('look', 'brush', 'Appearance')}${it('settings', 'gear', 'Settings')}
     <div class="dr-sec">Help</div>
     ${it('learn', 'help', 'How perps work')}${it('help', 'help', 'Help & FAQ')}${it('privacy', 'lock', 'Privacy')}
     <div class="dr-foot"><span class="muted" style="font-size:12.5px">Caravel · paper trading</span><button class="pillbtn" data-dr="reset">Reset</button></div>`;
