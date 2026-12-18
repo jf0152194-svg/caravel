@@ -1298,43 +1298,57 @@ function lookPreview(){
   return `<svg viewBox="0 0 320 100"><defs><linearGradient id="lpg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".22"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>${grid}
     ${L.line === 'area' ? `<polygon points="0,100 ${pts} 320,100" fill="url(#lpg)"/>` : ''}<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="${L.w}" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
 }
-function openAppearance(){
+/* ---------- Appearance: themes on top, then one tidy list; each topic opens its own page ---------- */
+const THEMES = [['classic', 'Classic', 'glow', 'gold'], ['horizon', 'Horizon', 'horizon', 'gold'], ['meridian', 'Meridian', 'globe', 'gold'], ['deep', 'Deep sea', 'swell', 'ice'],
+  ['silk', 'Silk', 'silk', 'rose'], ['night', 'Night', 'stars', 'white'], ['north', 'Aurora', 'aurora', 'mint'], ['nebula', 'Liquid', 'liquid', 'violet'], ['ember', 'Embers', 'embers', 'gold'], ['black', 'Pure black', 'none', 'white']];
+const LOOK_PAGES = {
+  bg: ['Background', L => BGS[L.bg] || 'Pure black'],
+  acc: ['Accent colour', L => `<i class="lk-dot" style="background:${(ACCENTS[L.acc] || ACCENTS.gold)[1]}"></i>${(ACCENTS[L.acc] || ACCENTS.gold)[0]}`],
+  chart: ['Chart', L => S.ctype === 'candles' ? (L.candle === 'ha' ? 'Heikin-Ashi' : 'Candles') : (L.line === 'line' ? 'Line' : 'Area')],
+  home: ['Home', L => L.hide ? 'Balances hidden' : `${L.home.filter(x => x[1]).length} blocks`],
+  profile: ['Profile', L => [L.banLive && 'Animated', L.ring && 'Ring'].filter(Boolean).join(' · ') || 'Simple'],
+  text: ['Text', L => ({S: 'Small', M: 'Default', L: 'Large', XL: 'Larger'})[L.fs] + (L.dense ? ' · Compact' : '')],
+  sound: ['Sounds & haptics', L => SOUNDS[L.snd] + (L.hap ? ' · Haptics' : '')]
+};
+function lookBody(key){
+  const L = S.look, chev = ICON.chev.replace('<svg', '<svg style="width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2.2"');
   const seg = (k, opts, cur) => `<div class="seg2 lk-seg">${Object.entries(opts).map(([v, l]) => `<button data-lk="${k}" data-v="${v}" class="${String(cur) === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   const tg = (k, l, sub, on) => `<button class="pr-row" data-lkt="${k}"><span class="pr-l">${l}<small>${sub}</small></span><span class="toggle${on ? ' on' : ''}"><i></i></span></button>`;
-  const html = () => { const L = S.look; return `<div class="pg-top"><button class="ib" data-back aria-label="Back">${ICON.back}</button><span class="pg-title"><b>Appearance</b><small>Saved to your account</small></span><span style="width:40px"></span></div>
-    <div class="lk">
-      <h3 class="lk-h">Background</h3>
-      <div class="lk-bgs">${Object.entries(BGS).map(([k, l]) => `<button data-lk="bg" data-v="${k}" class="${L.bg === k ? 'on' : ''}"><span class="lk-bgp">${k === 'none' ? '' : `<canvas data-bgthumb="${k}"></canvas>`}</span><small>${l}</small></button>`).join('')}</div>
-      <p class="lk-note">Moves slowly behind Home, Perps, League and Profile. It stops when the app is in the background or a page is open, and stays still if Reduce Motion is on.</p>
-      <h3 class="lk-h">Accent colour</h3>
-      <div class="lk-accs">${Object.entries(ACCENTS).map(([k, [l, c]]) => `<button data-lk="acc" data-v="${k}" class="${L.acc === k ? 'on' : ''}" aria-label="${l}"><i style="background:${c}"></i><small>${l}</small></button>`).join('')}</div>
-      <h3 class="lk-h">Chart</h3>
-      <div class="lk-prev">${lookPreview()}</div>
-      ${seg('ctype', {area: 'Area', line: 'Line', candles: 'Candles', ha: 'Heikin-Ashi'}, S.ctype === 'candles' ? (L.candle === 'ha' ? 'ha' : 'candles') : L.line)}
-      ${S.ctype === 'candles' ? `<div class="lk-sub">Candle colours</div>${seg('cs', Object.fromEntries(Object.entries(CANDLE_SETS).map(([k, v]) => [k, v[0]])), L.cs)}`
-        : `<div class="lk-sub">Line colour</div>${seg('lcol', {white: 'White', acc: 'Accent', trend: 'Up / down'}, L.lcol)}<div class="lk-sub">Thickness</div>${seg('w', {1: 'Thin', 2: 'Regular', 3: 'Bold', 4: 'Heavy'}, L.w)}`}
-      <div class="pr-group" style="margin-top:12px">${tg('grid', 'Grid lines', 'Faint price lines across the chart', L.grid)}</div>
-      <h3 class="lk-h">Home</h3>
-      <div class="pr-group">${tg('hide', 'Hide balances', 'Show ••••• instead of amounts, e.g. in public', L.hide)}<button class="pr-row" data-lkgo="home"><span class="pr-l">Arrange Home<small>Show, hide and reorder the blocks</small></span>${ICON.chev.replace('<svg', '<svg style="width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2.2"')}</button></div>
-      <h3 class="lk-h">Profile</h3>
-      <div class="pr-group">${tg('banLive', 'Animated banner', 'Your banner colours drift slowly (not with your own photo)', L.banLive)}${tg('ring', 'Accent ring', 'A ring in your accent colour around your picture', L.ring)}</div>
-      <h3 class="lk-h">Text</h3>
-      <div class="lk-sub">Size</div>${seg('fs', {S: 'Small', M: 'Default', L: 'Large', XL: 'Larger'}, L.fs)}
-      <div class="pr-group" style="margin-top:12px">${tg('dense', 'Compact lists', 'Smaller rows, more coins on screen', L.dense)}</div>
-      <h3 class="lk-h">Sounds &amp; haptics</h3>
-      <div class="lk-sub">Alert sound (stops, targets, liquidations)</div>${seg('snd', SOUNDS, L.snd)}
-      <div class="pr-group" style="margin-top:12px">${tg('hap', 'Haptics', 'A light tap on actions (iPhone with iOS 18 or later, Android)', L.hap)}</div>
-      <button class="btn dark wide" style="margin-top:22px" data-lkreset>Reset appearance</button>
-      <p class="pr-foot">Everything here is saved with your account and follows you to other devices.</p>
-    </div>`; };
+  const sub = t => `<div class="lk-sub">${t}</div>`;
+  if (key === 'bg') return `<div class="lk-bgs">${Object.entries(BGS).map(([k, l]) => `<button data-lk="bg" data-v="${k}" class="${L.bg === k ? 'on' : ''}"><span class="lk-bgp">${k === 'none' ? '' : `<canvas data-bgthumb="${k}"></canvas>`}</span><small>${l}</small></button>`).join('')}</div>
+    <p class="lk-note">Moves slowly behind your main screens. It stops when the app is in the background or a page is open, and stays still if Reduce Motion is on.</p>`;
+  if (key === 'acc') return `<div class="lk-accs">${Object.entries(ACCENTS).map(([k, [l, c]]) => `<button data-lk="acc" data-v="${k}" class="${L.acc === k ? 'on' : ''}" aria-label="${l}"><i style="background:${c}"></i><small>${l}</small></button>`).join('')}</div>
+    <p class="lk-note">Used for buttons, your portfolio line, highlights and the background.</p>`;
+  if (key === 'chart') return `<div class="lk-prev">${lookPreview()}</div>
+    ${seg('ctype', {area: 'Area', line: 'Line', candles: 'Candles', ha: 'Heikin-Ashi'}, S.ctype === 'candles' ? (L.candle === 'ha' ? 'ha' : 'candles') : L.line)}
+    ${S.ctype === 'candles' ? sub('Candle colours') + seg('cs', Object.fromEntries(Object.entries(CANDLE_SETS).map(([k, v]) => [k, v[0]])), L.cs)
+      : sub('Line colour') + seg('lcol', {white: 'White', acc: 'Accent', trend: 'Up / down'}, L.lcol) + sub('Thickness') + seg('w', {1: 'Thin', 2: 'Regular', 3: 'Bold', 4: 'Heavy'}, L.w)}
+    <div class="pr-group" style="margin-top:16px">${tg('grid', 'Grid lines', 'Faint price lines across the chart', L.grid)}</div>`;
+  if (key === 'home') return `<div class="pr-group">${tg('hide', 'Hide balances', 'Show ••••• instead of amounts', L.hide)}<button class="pr-row" data-lkgo="home"><span class="pr-l">Arrange blocks<small>Show, hide and reorder</small></span>${chev}</button></div>`;
+  if (key === 'profile') return `<div class="pr-group">${tg('banLive', 'Animated banner', 'Colours drift slowly (not with your own photo)', L.banLive)}${tg('ring', 'Accent ring', 'A ring around your picture', L.ring)}</div>`;
+  if (key === 'text') return `${sub('Size')}${seg('fs', {S: 'Small', M: 'Default', L: 'Large', XL: 'Larger'}, L.fs)}<div class="pr-group" style="margin-top:16px">${tg('dense', 'Compact lists', 'Smaller rows, more coins on screen', L.dense)}</div>`;
+  if (key === 'sound') return `${sub('Alert sound')}${seg('snd', SOUNDS, L.snd)}<p class="lk-note">Plays when a stop, target or liquidation hits.</p><div class="pr-group" style="margin-top:16px">${tg('hap', 'Haptics', 'A light tap on actions (iOS 18 or later, Android)', L.hap)}</div>`;
+  // main page
+  const cur = THEMES.find(([, , b, a]) => b === L.bg && a === L.acc);
+  return `<div class="lk-themes">${THEMES.map(([k, n, b, a]) => `<button data-theme="${k}" class="${cur && cur[0] === k ? 'on' : ''}"><span class="lk-th">${b === 'none' ? '' : `<canvas data-bgthumb="${b}" data-acc="${ACCENTS[a][1]}"></canvas>`}<i style="background:${ACCENTS[a][1]}"></i></span><small>${n}</small></button>`).join('')}</div>
+    <div class="pr-group lk-list">${Object.entries(LOOK_PAGES).map(([k, [t, val]]) => `<button class="pr-row" data-lkpage="${k}"><span class="pr-l">${t}</span><span class="lk-val">${val(L)}</span>${chev}</button>`).join('')}</div>
+    <button class="lk-reset" data-lkreset>Reset to default</button>`;
+}
+function openAppearance(key = ''){
+  const title = key ? LOOK_PAGES[key][0] : 'Appearance';
+  const html = () => `<div class="pg-top"><button class="ib" data-back aria-label="Back">${ICON.back}</button><span class="pg-title"><b>${title}</b>${key ? '' : '<small>Themes, colours, chart and more</small>'}</span><span style="width:40px"></span></div>
+    <div class="lk">${key ? '' : '<h3 class="lk-h">Themes</h3>'}${lookBody(key)}${key ? '' : ''}</div>`;
   openPage(html(), {cls: 'look-pg', onMount: w => {
-    const pg = w.querySelector('.pg') || w, thumbs = () => pg.querySelectorAll('[data-bgthumb]').forEach(c => CaravelBG.thumb(c, c.dataset.bgthumb, ACC)),
-      redraw = () => { const top = pg.scrollTop; pg.innerHTML = html(); pg.scrollTop = top; thumbs(); };
+    const pg = w.querySelector('.pg') || w, thumbs = () => pg.querySelectorAll('[data-bgthumb]').forEach(c => CaravelBG.thumb(c, c.dataset.bgthumb, c.dataset.acc || ACC)),
+      redraw = () => { const top = pg.scrollTop, sx = pg.querySelector('.lk-themes')?.scrollLeft; pg.innerHTML = html(); pg.scrollTop = top; if (sx != null && pg.querySelector('.lk-themes')) pg.querySelector('.lk-themes').scrollLeft = sx; thumbs(); };
     requestAnimationFrame(thumbs);
     const done = () => { save(); applyLook(); dirty(); redraw(); };
+    w.addEventListener('look-changed', redraw);
     w.addEventListener('click', e => {
-      if (e.target.closest('[data-back]')) return;
-      const b = e.target.closest('[data-lk]'), t = e.target.closest('[data-lkt]');
+      if (e.target.closest('[data-back]')){ if (key) setTimeout(() => LAYERS.forEach(l => l.el.dispatchEvent(new Event('look-changed'))), 0); return; }
+      const b = e.target.closest('[data-lk]'), t = e.target.closest('[data-lkt]'), th = e.target.closest('[data-theme]'), pgo = e.target.closest('[data-lkpage]');
+      if (th){ const [, , bg, acc] = THEMES.find(x => x[0] === th.dataset.theme); S.look.bg = bg; S.look.acc = acc; haptic(6); return done(); }
+      if (pgo) return openAppearance(pgo.dataset.lkpage);
       if (b){ const k = b.dataset.lk, v = b.dataset.v; haptic(6);
         if (k === 'ctype'){ if (v === 'candles' || v === 'ha'){ S.ctype = 'candles'; S.look.candle = v; } else { S.ctype = 'line'; S.look.line = v; } }
         else S.look[k] = k === 'w' ? +v : v;
@@ -1342,7 +1356,7 @@ function openAppearance(){
         return done(); }
       if (t){ const k = t.dataset.lkt; S.look[k] = !S.look[k]; haptic(6); return done(); }
       if (e.target.closest('[data-lkgo]')) return openHomeLayout();
-      if (e.target.closest('[data-lkreset]')){ const keepHome = S.look.home; S.look = Object.assign(LOOK_DEF(), {home: keepHome}); S.ctype = 'line'; toast('Appearance reset.', 'ok'); return done(); }
+      if (e.target.closest('[data-lkreset]')){ const keepHome = S.look.home; S.look = Object.assign(LOOK_DEF(), {home: keepHome, bgv: 2}); S.ctype = 'line'; toast('Appearance reset.', 'ok'); return done(); }
     });
   }});
 }
