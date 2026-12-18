@@ -652,3 +652,26 @@ body.tab-profile #bgfx{opacity:0}
 #views{transition:transform .45s var(--spring)}
 body.page-open #views{transform:translateX(-24%)}
 @media (prefers-reduced-motion:reduce){#views{transition:none}body.page-open #views{transform:none}}
+/* Ghost trade */
+button.hist{width:100%;text-align:left;color:inherit}
+button.hist:active{background:var(--card2)}
+.gh .sub{margin:0 2px 12px}
+.gh-wait{height:170px;border-radius:16px;background:var(--card2);animation:ghw 1.2s ease-in-out infinite alternate}
+@keyframes ghw{to{opacity:.5}}
+.gh-svgw{position:relative;height:170px;border-radius:16px;background:var(--card2);overflow:hidden}
+.gh-svg{display:block;width:100%;height:100%}
+.gh-line{animation:ghd .9s var(--ease) both}
+@keyframes ghd{from{opacity:0}}
+.gh-dot{position:absolute;width:calc(var(--r) * 2);height:calc(var(--r) * 2);margin:calc(var(--r) * -1) 0 0 calc(var(--r) * -1);border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--ring)}
+.gh-lab{position:absolute;right:10px;transform:translateY(-120%);font-size:10px;font-weight:700}
+.gh-leg{display:flex;gap:16px;margin:8px 4px 0;font-size:12px;color:var(--muted)}
+.gh-leg span{display:flex;align-items:center;gap:6px}.gh-leg i{width:14px;height:3px;border-radius:2px}
+.gh-leg i.dash{background:repeating-linear-gradient(90deg,rgba(235,235,245,.6) 0 4px,transparent 4px 7px)}
+.gh-v{font-size:17px;font-weight:600;line-height:1.35;margin:18px 2px 12px}
+.gh-rows{border-radius:18px;background:var(--card2);overflow:hidden}
+.gh-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border-top:1px solid var(--line)}
+.gh-row:first-child{border-top:0}
+.gh-row span{display:flex;flex-direction:column;font-size:15px;font-weight:500}.gh-row small{font-size:12.5px;color:var(--muted);font-weight:400;margin-top:2px}
+.gh-row b{font-size:16px}
+.gh-note{font-size:12px;color:var(--muted);margin:12px 4px 4px}
+@media (prefers-reduced-motion:reduce){.gh-line,.gh-wait{animation:none}}
