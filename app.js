@@ -612,7 +612,33 @@ function moveBlob(){
   blob.style.transform = `translateX(${b.offsetLeft - 6}px)`;
 }
 addEventListener('resize', moveBlob);
+/* Slide a finger along the dock: the glass bubble lifts, follows the finger and lands on the tab you let go on */
+let DOCK_DRAG = 0;
+(function dockDrag(){
+  const pill = $('.dock-pill'), blob = $('#dock-blob'); let st = null;
+  const btns = () => [...pill.querySelectorAll('button[data-tab]')];
+  const at = x => { const bs = btns(); let k = bs[0], d = Infinity; for (const b of bs){ const r = b.getBoundingClientRect(), c = r.left + r.width / 2; if (Math.abs(c - x) < d){ d = Math.abs(c - x); k = b; } } return k; };
+  pill.addEventListener('pointerdown', e => { if (e.button > 0) return; st = {x0: e.clientX, on: false, id: e.pointerId, hov: null}; });
+  pill.addEventListener('pointermove', e => {
+    if (!st || e.pointerId !== st.id) return;
+    if (!st.on){ if (Math.abs(e.clientX - st.x0) < 6) return; st.on = true; pill.classList.add('drag'); try { pill.setPointerCapture(e.pointerId); } catch {} }
+    const pr = pill.getBoundingClientRect(), w = blob.offsetWidth;
+    const x = clamp(e.clientX - pr.left - w / 2, 6, pr.width - w - 6) - 6;
+    blob.style.transform = `translateX(${x}px) scale(1.14, 1.18)`;
+    const h = at(e.clientX);
+    if (h !== st.hov){ st.hov?.classList.remove('hov'); h.classList.add('hov'); if (st.hov) haptic(5); st.hov = h; }
+  });
+  const end = e => {
+    if (!st || (e && e.pointerId !== st.id)) return; const s = st; st = null;
+    if (!s.on) return;
+    DOCK_DRAG = Date.now(); pill.classList.remove('drag'); s.hov?.classList.remove('hov');
+    const t = s.hov?.dataset.tab;
+    if (t && t !== TAB) setTab(t); else moveBlob();
+  };
+  pill.addEventListener('pointerup', end); pill.addEventListener('pointercancel', end);
+})();
 $('#dock').addEventListener('click', e => {
+  if (Date.now() - DOCK_DRAG < 350) return;
   const b = e.target.closest('[data-tab]'); if (b) return setTab(b.dataset.tab);
   if (e.target.closest('#dock-search')) openSearch();
 });
