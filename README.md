@@ -3,7 +3,6 @@
 Paper trading on live crypto prices. Phone-first app (Fleet × Meridian design).
 
 - `index.html` + `app.css` + `app.js`: the app (Home, Perps, League, Profile, side drawer).
-- `pro.html`: the previous full terminal, opened from a coin's ⋯ menu as "Advanced chart"
   (drawing tools, indicators, replay). Both share the same saved account (localStorage `nova.v1`).
 - `cloud.js`: optional Supabase sync of that account.
 

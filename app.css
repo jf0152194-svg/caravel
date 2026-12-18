@@ -645,3 +645,10 @@ body.tab-profile #bgfx{opacity:0}
 .ldot{width:6px;height:6px;border-radius:50%;background:var(--g);flex:none;animation:ldot 1.6s ease-in-out infinite}
 @keyframes ldot{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(61,214,140,.55)}50%{opacity:.55;box-shadow:0 0 0 4px rgba(61,214,140,0)}}
 @media (prefers-reduced-motion:reduce){.ldot{animation:none}}
+/* price axis strip for finger drags (touch screens only) */
+.ax-touch{position:absolute;top:0;right:0;z-index:3;touch-action:none;display:none}
+@media (hover:none),(pointer:coarse){.ax-touch{display:block}}
+/* iOS-style push: the screen underneath slides a little to the left while a page is open */
+#views{transition:transform .45s var(--spring)}
+body.page-open #views{transform:translateX(-24%)}
+@media (prefers-reduced-motion:reduce){#views{transition:none}body.page-open #views{transform:none}}
