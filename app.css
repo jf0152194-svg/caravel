@@ -414,22 +414,25 @@ body.drawer-open .drawer,.drawer.drag{visibility:visible;transition:transform .4
 
 /* ---------- Opening animation ---------- */
 #splash{position:fixed;inset:0;z-index:200;background:#000;display:grid;place-items:center;
-  animation:sp-out .45s var(--ease) 1.35s forwards}
-#splash .sp-in{display:flex;flex-direction:column;align-items:center;gap:16px;animation:sp-lift .5s var(--spring) 1.25s forwards}
+  animation:sp-out .5s var(--ease) 1.3s forwards}
+#splash .sp-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:16px;will-change:transform,opacity;animation:sp-lift .55s var(--spring) 1.2s forwards}
+.sp-glow{position:absolute;left:50%;top:50%;width:340px;height:340px;margin:-200px 0 0 -170px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(239,196,88,.22),rgba(239,196,88,0));opacity:0;transform:scale(.6);will-change:transform,opacity;
+  animation:sp-glow 1.1s var(--ease) .15s forwards,sp-lift .55s var(--spring) 1.2s forwards}
 .sp-mark{width:96px;height:96px;overflow:visible}
-.sp-bg{transform-origin:32px 32px;transform:scale(.4) rotate(-12deg);opacity:0;animation:sp-pop .6s var(--spring) .05s forwards;
-  filter:drop-shadow(0 0 0 rgba(239,196,88,0))}
+.sp-bg{transform-origin:32px 32px;transform:scale(.6);opacity:0;animation:sp-pop .7s var(--spring) .05s forwards}
 .sp-l{stroke-dasharray:1;stroke-dashoffset:1;animation:sp-draw .5s var(--ease) forwards}
-.sp-l1{animation-delay:.35s} .sp-l2{animation-delay:.55s} .sp-l3{animation-delay:.72s;animation-duration:.4s}
-.sp-word{font:700 30px var(--font);letter-spacing:.2em;opacity:0;transform:translateY(8px);animation:sp-word .6s var(--spring) .7s forwards}
+.sp-l1{animation-delay:.3s} .sp-l2{animation-delay:.48s} .sp-l3{animation-delay:.64s;animation-duration:.4s}
+.sp-word{font:700 30px var(--font);letter-spacing:.2em;opacity:0;transform:translateY(8px);animation:sp-word .7s var(--spring) .6s forwards}
 @keyframes sp-pop{to{transform:none;opacity:1}}
+@keyframes sp-glow{to{transform:none;opacity:1}}
 @keyframes sp-draw{to{stroke-dashoffset:0}}
 @keyframes sp-word{to{opacity:1;transform:none;letter-spacing:-.045em}}
-@keyframes sp-lift{to{transform:scale(1.08);opacity:0}}
+@keyframes sp-lift{to{transform:scale(1.12);opacity:0}}
 @keyframes sp-out{to{opacity:0;visibility:hidden}}
 /* the app settles in under the splash */
-body:has(#splash) .shell{animation:app-in .6s var(--spring) 1.4s both}
-@keyframes app-in{from{transform:scale(.97);opacity:0}}
+body:has(#splash) .shell{animation:app-in .75s var(--spring) 1.3s both}
+@keyframes app-in{from{transform:scale(.94) translateY(10px);opacity:0}}
 @media (prefers-reduced-motion:reduce){#splash{display:none}}
 
 /* portfolio scrub */
