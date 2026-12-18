@@ -74,6 +74,11 @@ const ICON = {
   note: '<svg viewBox="0 0 24 24"><path d="M4 4h16v12l-4 4H4z"/><path d="M16 20v-4h4M8 9h8M8 13h5"/></svg>',
 };
 
+/* iPhone home-screen app: make the app fill the whole screen (else a strip is left under the dock) */
+if (navigator.standalone){
+  const fixH = () => { const h = innerWidth < innerHeight && innerHeight < screen.height ? screen.height + 'px' : ''; document.documentElement.style.height = document.body.style.height = h; };
+  fixH(); addEventListener('resize', fixH); addEventListener('orientationchange', () => setTimeout(fixH, 300));
+}
 /* ---------------- Toasts & sheets (cloud.js uses toast/openModal/closeModal) ---------------- */
 function toast(msg, type = ''){
   const box = $('#toasts'), el = document.createElement('div');
@@ -635,6 +640,7 @@ function leaguePill(){
 }
 
 /* Allocation: share of the account in each coin, perps and cash */
+let ALC_ANIM = false; // grow the bar once, not on every refresh
 const ALC = [ACC, '#9db7f5', '#a8e0c5', '#f2a7b8', '#c9b6f5'];
 function allocHTML(holds, pv, eq){
   if (!(eq > 0) || (!holds.length && !S.positions.length)) return '';
@@ -646,8 +652,8 @@ function allocHTML(holds, pv, eq){
   if (cash > 0) parts.push({k: 'Cash', v: cash, c: '#4a4a4f'});
   const tot = parts.reduce((s, x) => s + x.v, 0) || 1;
   return `<div class="alloc"><div class="al-h"><b>Allocation</b><small>${parts.length} ${parts.length === 1 ? 'part' : 'parts'}</small></div>
-    <div class="al-bar">${parts.map(x => `<i style="flex:${x.v / tot};background:${x.c}"></i>`).join('')}</div>
-    <div class="al-leg">${parts.map(x => `<span><i style="background:${x.c}"></i>${esc(x.k)}<b class="num">${nf(x.v / tot * 100, x.v / tot < .1 ? 1 : 0)}%</b></span>`).join('')}</div></div>`;
+    <div class="al-bar${ALC_ANIM ? '' : ' anim'}">${parts.map(x => `<i style="flex:${x.v / tot};background:${x.c}"></i>`).join('')}</div>
+    <div class="al-leg">${(ALC_ANIM = true, '')}${parts.map(x => `<span><i style="background:${x.c}"></i>${esc(x.k)}<b class="num">${nf(x.v / tot * 100, x.v / tot < .1 ? 1 : 0)}%</b></span>`).join('')}</div></div>`;
 }
 
 /* ---------- Home ---------- */

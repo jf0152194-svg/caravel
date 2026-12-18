@@ -16,6 +16,8 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{height:100%;background:var(--bg)}
+/* iPhone home-screen app: 100% stops above the status bar strip, leaving a gap under the dock */
+@media (display-mode: standalone){html,body{height:100vh}}
 html,body,button,a,input,select,textarea,label{touch-action:manipulation}
 body{color:var(--text);font:15px/1.4 var(--font);-webkit-font-smoothing:antialiased;overflow:hidden;letter-spacing:-.005em}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -442,8 +444,9 @@ body:has(#splash) .shell{animation:app-in .6s var(--spring) 1.4s both}
 .alloc{margin-top:14px;padding:14px 16px;border-radius:20px;background:var(--card2)}
 .al-h{display:flex;align-items:baseline;justify-content:space-between} .al-h b{font-size:15px;font-weight:600} .al-h small{font-size:12.5px;color:var(--muted)}
 .al-bar{display:flex;gap:3px;height:10px;margin:12px 0 12px;border-radius:5px;overflow:hidden}
-.al-bar i{min-width:3px;border-radius:2px;transform-origin:left;animation:alg .9s var(--spring) both}
-@keyframes alg{from{transform:scaleX(0)}}
+.al-bar i{min-width:3px;border-radius:2px}
+.al-bar.anim{animation:alg .9s cubic-bezier(.22,1,.36,1) both}
+@keyframes alg{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 .al-leg{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:13px;color:var(--muted)}
 .al-leg span{display:inline-flex;align-items:center;gap:6px} .al-leg i{width:8px;height:8px;border-radius:50%} .al-leg b{color:var(--text);font-weight:600}
 /* ---- Mini 24h chart on rows ---- */
