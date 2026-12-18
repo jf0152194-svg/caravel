@@ -9,7 +9,7 @@
   --glass:rgba(28,28,30,.46); --glass-strong:rgba(20,20,22,.88);
   --blur:blur(26px) saturate(190%);
   --spring:cubic-bezier(.32,.72,0,1); --ease:cubic-bezier(.25,.8,.25,1);
-  --font:"Figtree",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --safe-b:env(safe-area-inset-bottom); --safe-t:env(safe-area-inset-top);
   --col:520px;
 }
@@ -581,3 +581,20 @@ body.dense .view .row+.row,body.dense .view .swr+.swr,body.dense .view .row+.swr
 body.dense .view .swr{border-radius:16px}
 body.dense .view .h2{margin:18px 0 8px;font-size:20px}
 @media (prefers-reduced-motion: reduce){.px-banner.live i{animation:none!important}}
+
+/* Appearance v2: theme cards + one list */
+.lk-themes{display:flex;gap:10px;overflow-x:auto;margin:0 -16px;padding:2px 16px 6px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.lk-themes::-webkit-scrollbar{display:none}
+.lk-themes button{flex:none;width:108px;display:flex;flex-direction:column;gap:7px;font-size:13px;color:var(--muted);scroll-snap-align:start}
+.lk-themes button.on{color:var(--text)}
+.lk-th{position:relative;display:block;height:168px;border-radius:20px;overflow:hidden;background:#000;border:1.5px solid var(--line2);transition:border-color .2s,transform .2s var(--spring)}
+.lk-th canvas{position:absolute;inset:0;width:100%;height:100%}
+.lk-th i{position:absolute;left:10px;bottom:10px;width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 2px #000}
+.lk-themes button.on .lk-th{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
+.lk-themes button:active .lk-th{transform:scale(.96)}
+.lk-list{margin-top:22px}
+.lk-list .pr-row{gap:10px}
+.lk-list .pr-l{flex:1}
+.lk-val{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:15px;white-space:nowrap}
+.lk-dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+.lk-reset{display:block;margin:22px auto 0;color:var(--muted);font-size:14px;padding:10px}
