@@ -1449,6 +1449,7 @@ function openOnboarding(){
 /* ---------- Start ---------- */
 (function start(){
   paintDock(); renderDrawer();
+  const sp = document.getElementById('splash'); if (sp) setTimeout(() => sp.remove(), 2000);
   setTab('home', true);
   requestAnimationFrame(moveBlob);
   document.fonts && document.fonts.ready.then(moveBlob);
@@ -1458,5 +1459,5 @@ function openOnboarding(){
   setTimeout(runRecurring, 4000);
   setInterval(() => { if (TAB === 'perps' || LAYERS.length) loadAll(); }, 60000);
   if (S.onboarded == null){ S.onboarded = !(freshAccount() && S.profile.handle === 'caravel'); save(); }
-  if (!S.onboarded && !/access_token|type=magiclink/.test(location.hash)) setTimeout(openOnboarding, 450);
+  if (!S.onboarded && !/access_token|type=magiclink/.test(location.hash)) setTimeout(openOnboarding, document.getElementById('splash') ? 1700 : 450);
 })();

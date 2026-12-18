@@ -388,3 +388,23 @@ body.tab-profile .topbar{background:none}
 /* drawer: fully hidden when closed (on a computer it sits beside the centred column) */
 .drawer{visibility:hidden;transition:transform .45s var(--spring),visibility 0s .45s}
 body.drawer-open .drawer,.drawer.drag{visibility:visible;transition:transform .45s var(--spring),visibility 0s}
+
+/* ---------- Opening animation ---------- */
+#splash{position:fixed;inset:0;z-index:200;background:#000;display:grid;place-items:center;
+  animation:sp-out .45s var(--ease) 1.35s forwards}
+#splash .sp-in{display:flex;flex-direction:column;align-items:center;gap:16px;animation:sp-lift .5s var(--spring) 1.25s forwards}
+.sp-mark{width:96px;height:96px;overflow:visible}
+.sp-bg{transform-origin:32px 32px;transform:scale(.4) rotate(-12deg);opacity:0;animation:sp-pop .6s var(--spring) .05s forwards;
+  filter:drop-shadow(0 0 0 rgba(239,196,88,0))}
+.sp-l{stroke-dasharray:1;stroke-dashoffset:1;animation:sp-draw .5s var(--ease) forwards}
+.sp-l1{animation-delay:.35s} .sp-l2{animation-delay:.55s} .sp-l3{animation-delay:.72s;animation-duration:.4s}
+.sp-word{font:700 30px var(--font);letter-spacing:.2em;opacity:0;transform:translateY(8px);animation:sp-word .6s var(--spring) .7s forwards}
+@keyframes sp-pop{to{transform:none;opacity:1}}
+@keyframes sp-draw{to{stroke-dashoffset:0}}
+@keyframes sp-word{to{opacity:1;transform:none;letter-spacing:-.045em}}
+@keyframes sp-lift{to{transform:scale(1.08);opacity:0}}
+@keyframes sp-out{to{opacity:0;visibility:hidden}}
+/* the app settles in under the splash */
+body:has(#splash) .shell{animation:app-in .6s var(--spring) 1.4s both}
+@keyframes app-in{from{transform:scale(.97);opacity:0}}
+@media (prefers-reduced-motion:reduce){#splash{display:none}}

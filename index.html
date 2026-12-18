@@ -11,6 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="Caravel">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -19,6 +21,14 @@
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
+<!-- Opening animation: the gold sail draws itself, then the app fades in -->
+<div id="splash" aria-hidden="true">
+  <script>try{if(sessionStorage.getItem('caravel.splash'))document.currentScript.parentNode.remove();else sessionStorage.setItem('caravel.splash','1')}catch(e){}</script>
+  <div class="sp-in">
+    <svg class="sp-mark" viewBox="0 0 64 64"><rect class="sp-bg" width="64" height="64" rx="16" fill="#efc458"/><g fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path class="sp-l sp-l1" pathLength="1" d="M30 11V43H14z"/><path class="sp-l sp-l2" pathLength="1" d="M35 16c11 7 11 20 0 27z"/><path class="sp-l sp-l3" pathLength="1" d="M11 50h42"/></g></svg>
+    <span class="sp-word">caravel</span>
+  </div>
+</div>
 <div class="shell" id="shell">
   <header class="topbar">
     <button class="brand" id="brand" aria-label="Open menu">
