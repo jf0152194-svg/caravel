@@ -1046,7 +1046,7 @@ const lav = (x, big) => x.me ? `<span class="lav${big ? ' big' : ''}">${avatarHT
 function renderLeague(v){
   const rows = leagueRows();
   const podium = rows.length > 1 ? `<div class="podium">${[1, 0, 2].filter(i => rows[i]).map(i => `<div class="pod p${i + 1}">${lav(rows[i], i === 0)}<b>${rows[i].me ? 'You' : '@' + esc(rows[i].h)}</b><span class="num ${cls(rows[i].r)}">${fmtPct(rows[i].r)}</span><div class="step num">${i + 1}</div></div>`).join('')}</div>` : '';
-  v.innerHTML = `<h2 class="h2" style="margin-top:6px">League</h2>
+  v.innerHTML = `<h2 class="h2 lg-title">League</h2>
     <p class="lg-intro">Everyone starts with the same $10,000. Ranked by return minus half of the worst drop, so steady beats lucky.</p>
     ${podium}
     <div style="margin-top:${podium ? 0 : 14}px">${rows.map((x, i) => `<div class="lrow${x.me ? ' me' : ''}"><span class="rk num${i === 0 ? ' g' : ''}">${i + 1}</span>${lav(x)}<span class="nm"><b>${x.me ? 'You' : '@' + esc(x.h)}</b><small class="num">${x.n} trades · worst drop ${x.d.toFixed(1)}%</small></span><span class="r num ${cls(x.r)}">${fmtPct(x.r)}</span>${x.me ? '<span class="del"></span>' : `<button class="del" data-lgdel="${esc(x.h)}" aria-label="Remove @${esc(x.h)}">×</button>`}</div>`).join('')}</div>
@@ -1088,15 +1088,15 @@ function renderProfile(v){
   }
   v.innerHTML = `<div class="px"><div class="px-banner${S.look.banLive && !pr.banner ? ' live' : ''}" style="${bannerCSS()}">${S.look.banLive && !pr.banner ? '<i></i><i></i>' : ''}</div>
     <div class="px-head">
-      <div class="px-row1"><button class="px-av" data-pedit aria-label="Edit profile">${avatarHTML()}</button></div>
+      <div class="px-row1"><button class="px-av" data-pedit aria-label="Edit profile">${avatarHTML()}</button>
+        <span class="px-acts"><button class="px-ic" data-pshare aria-label="Share profile">${ICON.share}</button><button class="px-edit" data-pedit>Edit profile</button></span></div>
       <div class="px-name">${esc(pr.name)}${top ? `<span class="tbadge">Top ${top}%</span>` : ''}</div>
       <div class="px-handle">@${esc(pr.handle)}</div>
       ${pr.bio ? `<div class="px-bio">${esc(pr.bio)}</div>` : ''}
       <div class="px-meta">${pr.loc ? `<span>${ICON.pin}${esc(pr.loc)}</span>` : ''}${pr.link ? `<a href="${esc(/^https?:/.test(pr.link) ? pr.link : 'https://' + pr.link)}" target="_blank" rel="noopener">${ICON.link}${esc(pr.link.replace(/^https?:\/\//, ''))}</a>` : ''}<span>${ICON.cal}Joined ${new Date(pr.joined).toLocaleDateString('en-GB', {month: 'long', year: 'numeric'})}</span></div>
-      <div class="kpis"><div><b class="num ${cls(st.r)}">${fmtPct(st.r)}</b><span>Return</span></div><div><b class="num">${ts.win == null ? '—' : nf(ts.win, 0) + '%'}</b><span>Win rate</span></div><div><b class="num">${S.history.length}</b><span>Trades</span></div></div>
-      <div class="px-btns"><button class="main" data-pedit>Edit profile</button><button data-pshare>Share profile</button></div>
+      <div class="kpis"><div><span>Return</span><b class="num ${cls(st.r)}">${fmtPct(st.r)}</b></div><div><span>Win rate</span><b class="num">${ts.win == null ? '—' : nf(ts.win, 0) + '%'}</b></div><div><span>Trades</span><b class="num">${S.history.length}</b></div></div>
     </div>
-    <div class="tabs3">${[['open', 'Open'], ['closed', 'Closed'], ['notes', 'Notes']].map(([k, l]) => `<button data-ptab="${k}" class="${PTAB === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="px-tabs"><div class="seg2">${[['open', 'Open'], ['closed', 'Closed'], ['notes', 'Notes']].map(([k, l]) => `<button data-ptab="${k}" class="${PTAB === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     <div style="padding:12px 16px 0">${tab}</div></div>`;
 }
 function histRow(h){
@@ -1159,6 +1159,7 @@ function renderDrawer(){
   const pr = S.profile, it = (k, ic, l, em = '') => `<button class="dr-it" data-dr="${k}">${ICON[ic]}<span>${l}</span>${em ? `<em>${em}</em>` : ''}</button>`;
   const signed = window.CaravelCloud && CaravelCloud.signedIn();
   $('#drawer').innerHTML = `
+    <div class="dr-brand">${MARK}<span>caravel</span></div>
     <button class="dr-me" data-dr="profile"><span class="av">${avatarHTML()}</span><span><b>${esc(pr.name)}</b><small>@${esc(pr.handle)}</small></span></button>
     <div class="dr-sec">Trading</div>
     ${it('stats', 'stats', 'Stats')}${it('history', 'clock', 'History', S.history.length || '')}${it('recurring', 'repeat', 'Recurring buys', S.recurring.length || '')}${it('orders', 'limit', 'Open orders', S.orders.length || '')}${it('watch', 'star', 'Watchlist', S.watch.length)}
