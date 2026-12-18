@@ -129,7 +129,7 @@ function haptic(ms = 8){
 }
 
 const LAYERS = [];  // open pages and sheets, top last
-function layerChanged(){ document.body.classList.toggle('layer-open', LAYERS.length > 0); }
+function layerChanged(){ document.body.classList.toggle('layer-open', LAYERS.length > 0); document.body.classList.toggle('page-open', LAYERS.some(l => l.kind === 'page')); }
 function openSheet(html, {full = false, lock = false, cls: extra = '', onMount, onClose} = {}){
   const w = document.createElement('div');
   w.className = 'sheet-wrap';
@@ -165,7 +165,7 @@ function closeLayer(L = LAYERS[LAYERS.length - 1]){
   L.el.classList.add('out'); L.el.classList.remove('in');
   try { L.onClose && L.onClose(); } catch (e){ console.warn(e); }
   setTimeout(() => L.el.remove(), 360);
-  if (!LAYERS.length) renderAll();
+  if (!LAYERS.length) setTimeout(() => { if (!LAYERS.length) renderAll(); }, 380);  // after the slide-out, so it stays smooth
 }
 const topLayer = () => LAYERS[LAYERS.length - 1];
 // Drag a sheet down to dismiss it
@@ -181,8 +181,11 @@ function pageSwipeBack(pg, close){
   pg.addEventListener('touchstart', e => { const t = e.touches[0]; if (t.clientX - pg.getBoundingClientRect().left > 28) return; x0 = t.clientX; y0 = t.clientY; dx = 0; on = false; }, {passive: true});
   pg.addEventListener('touchmove', e => { if (x0 == null) return; const t = e.touches[0]; dx = Math.max(0, t.clientX - x0);
     if (!on && Math.abs(t.clientY - y0) > 24 && dx < 12){ x0 = null; return; }
-    if (dx > 8) on = true; if (on){ pg.style.transition = 'none'; pg.style.transform = `translateX(${dx}px)`; } }, {passive: true});
-  pg.addEventListener('touchend', () => { if (x0 == null) return; x0 = null; pg.style.transition = ''; pg.style.transform = ''; if (on && dx > 90) close(); });
+    if (dx > 8) on = true; if (on){ pg.style.transition = 'none'; pg.style.transform = `translateX(${dx}px)`; behind(dx / pg.clientWidth); } }, {passive: true});
+  pg.addEventListener('touchend', () => { if (x0 == null) return; x0 = null; pg.style.transition = ''; pg.style.transform = ''; behind(null); if (on && dx > 90) close(); });
+  // the screen underneath follows the finger, like iOS
+  const behind = f => { if (LAYERS.filter(l => l.kind === 'page').length !== 1) return; const v = $('#views');
+    if (f == null){ v.style.transition = ''; v.style.transform = ''; } else { v.style.transition = 'none'; v.style.transform = `translateX(${(-24 + 24 * Math.min(1, f)).toFixed(2)}%)`; } };
 }
 // Modal API kept for cloud.js (account & sync sheet, data conflict question)
 let MODAL = null;
@@ -779,8 +782,26 @@ function renderTab(force){
   const v = $(VIEWS[TAB]);
   if (SCRUB || SWIPING) return false;
   if (!force && (Date.now() - lastTouch < 700 || v.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) return false;
-  ({home: renderHome, perps: renderPerps, league: renderLeague, profile: renderProfile})[TAB](v);
+  const fn = {home: renderHome, perps: renderPerps, league: renderLeague, profile: renderProfile}[TAB];
+  if (!v.firstChild){ fn(v); return true; }
+  // render off-screen, then change only what differs: images, scroll positions and running animations are kept
+  const tmp = document.createElement('div'); fn(tmp); morph(v, tmp);
   return true;
+}
+function morph(a, b){
+  const ac = a.childNodes, bc = [...b.childNodes];
+  for (let i = 0; i < bc.length; i++){
+    const x = ac[i], y = bc[i];
+    if (!x){ a.appendChild(y); continue; }
+    if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName || (x.nodeType === 1 && x.dataset.k !== y.dataset.k)){ a.replaceChild(y, x); continue; }
+    if (x.nodeType !== 1){ if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue; continue; }
+    if (x.isEqualNode(y)) continue;
+    for (const at of [...x.attributes]) if (!y.hasAttribute(at.name)) x.removeAttribute(at.name);
+    for (const at of y.attributes) if (x.getAttribute(at.name) !== at.value) x.setAttribute(at.name, at.value);
+    if (x.tagName === 'IMG' || x.tagName === 'INPUT') continue;
+    morph(x, y);
+  }
+  while (ac.length > bc.length) a.removeChild(a.lastChild);
 }
 function renderAll(){ isDirty = false; renderTab(true); paintDock(); renderDrawer(); }
 setInterval(() => {
@@ -1179,7 +1200,7 @@ function renderDrawer(){
     <div class="dr-sec">Trading</div>
     ${it('stats', 'stats', 'Stats')}${it('history', 'clock', 'History', S.history.length || '')}${it('recurring', 'repeat', 'Recurring buys', S.recurring.length || '')}${it('orders', 'limit', 'Open orders', S.orders.length || '')}${it('watch', 'star', 'Watchlist', S.watch.length)}
     <div class="dr-sec">App</div>
-    ${it('cloud', 'cloud', 'Account & sync', signed ? 'On' : '')}${it('look', 'brush', 'Appearance')}${it('settings', 'gear', 'Settings')}${it('pro', 'chart', 'Advanced chart')}
+    ${it('cloud', 'cloud', 'Account & sync', signed ? 'On' : '')}${it('look', 'brush', 'Appearance')}${it('settings', 'gear', 'Settings')}
     <div class="dr-sec">Help</div>
     ${it('learn', 'help', 'How perps work')}${it('help', 'help', 'Help & FAQ')}${it('privacy', 'lock', 'Privacy')}
     <div class="dr-foot"><span class="muted" style="font-size:12.5px">Caravel · paper trading</span><button class="pillbtn" data-dr="reset">Reset</button></div>`;
@@ -1194,7 +1215,7 @@ $('#drawer').addEventListener('click', e => {
   setTimeout(() => ({
     profile: () => setTab('profile'), stats: openStats, history: openHistory, recurring: openRecurringList, orders: openOrders,
     watch: openWatchlist, cloud: () => window.CaravelCloud ? CaravelCloud.open() : toast('Sync is not available right now.', 'warn'),
-    settings: openSettings, look: openAppearance, pro: () => openPro(S.symbol), learn: openLearn, help: openHelp,
+    settings: openSettings, look: openAppearance, learn: openLearn, help: openHelp,
     privacy: () => { location.href = 'privacy.html'; }, reset: confirmReset
   })[k]?.(), 120);
 });
@@ -1424,12 +1445,11 @@ function openHelp(){
     ${q('Is this real money?', 'No. Everyone starts with $10,000 of paper money. Prices are real and live from Binance.')}
     ${q('What are the fees?', '0.1% per buy or sell, and 0.05% per side on perps, close to real exchanges.')}
     ${q('How do I open the side menu?', 'Slide your finger from the left edge of the screen, or tap the Caravel logo.')}
-    ${q('Where are drawing tools and indicators?', 'Open a coin, tap ⋯ and choose Advanced chart. Simple indicators can be switched on in the same menu.')}
+    ${q('Where are the indicators?', 'Open a coin and tap ⋯ to switch on EMA, Bollinger Bands or volume.')}
     ${q('Do limit orders and recurring buys work when the app is closed?', 'They are checked while Caravel is open. Recurring buys catch up once when you come back.')}
     ${q('How do I use my account on another device?', 'Side menu → Account & sync. Sign in with your email on both devices.')}
     ${q('How do I add Caravel to my home screen?', 'iPhone: Share → Add to Home Screen. Android: menu → Install app.')}</div>`);
 }
-const openPro = sym => { S.symbol = sym || S.symbol || 'BTCUSDT'; if (isG(S.symbol)) S.symbol = 'BTCUSDT'; /* the advanced chart only has Binance coins */ if (!S.watch.includes(S.symbol)) S.watch.unshift(S.symbol); save(); location.href = 'pro.html'; };
 /* =====================================================================
    Coin page, perp page, keypad trade sheets, share card, search, onboarding
    ===================================================================== */
@@ -1451,14 +1471,24 @@ function makeChart(box, msg, sym, onRange){
     kineticScroll: {touch: true, mouse: false}});
   // dragging the price axis up/down stretches or squeezes the chart; "Auto" puts it back
   const ax = document.createElement('button'); ax.className = 'ax-auto'; ax.textContent = 'Auto'; ax.hidden = true; box.appendChild(ax);
-  const axCheck = () => { ax.hidden = ch.priceScale('right').options().autoScale !== false; };
-  ax.addEventListener('click', e => { e.stopPropagation(); ch.priceScale('right').applyOptions({autoScale: true}); ax.hidden = true; haptic(); });
+  let yz = 1;  // touch stretch of the price axis (the mouse uses the chart's own axis drag)
+  const axCheck = () => { ax.hidden = ch.priceScale('right').options().autoScale !== false && Math.abs(yz - 1) < .01; };
+  const rescale = () => main && main.applyOptions({autoscaleInfoProvider: autoscale});
+  ax.addEventListener('click', e => { e.stopPropagation(); yz = 1; ch.priceScale('right').applyOptions({autoScale: true}); rescale(); ax.hidden = true; haptic(); });
+  // phones: a finger on the price axis, moved up or down, stretches or squeezes the chart
+  const axT = document.createElement('div'); axT.className = 'ax-touch'; box.appendChild(axT);
+  let axD = null;
+  axT.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; e.preventDefault(); e.stopPropagation(); axT.setPointerCapture(e.pointerId); axD = {y: e.clientY, z: yz}; ch.priceScale('right').applyOptions({autoScale: true}); });
+  axT.addEventListener('pointermove', e => { if (!axD) return; e.preventDefault(); yz = clamp(axD.z * Math.exp((e.clientY - axD.y) / 160), .05, 20); rescale(); });
+  const axUp = () => { if (!axD) return; axD = null; axCheck(); };
+  axT.addEventListener('pointerup', axUp); axT.addEventListener('pointercancel', axUp);
   box.addEventListener('pointerup', () => setTimeout(axCheck, 30)); box.addEventListener('touchend', () => setTimeout(axCheck, 30)); box.addEventListener('dblclick', () => setTimeout(axCheck, 30));
   let main = null, extra = [], data = [], ws = null, iv = '1h', ctype = S.ctype === 'candles' ? 'candles' : 'line', gen = 0, older = false, noMore = false;
   let getLevels = () => [];
   const autoscale = orig => {
     const r = orig(); if (!r || !r.priceRange) return r;
     for (const l of getLevels()) if (l.fit){ r.priceRange.minValue = Math.min(r.priceRange.minValue, l.price); r.priceRange.maxValue = Math.max(r.priceRange.maxValue, l.price); }
+    if (yz !== 1){ const {minValue: a, maxValue: b} = r.priceRange, m = (a + b) / 2, h = (b - a) / 2 * yz; r.priceRange = {minValue: m - h, maxValue: m + h}; }
     return r;
   };
   const build = () => {
@@ -1466,7 +1496,7 @@ function makeChart(box, msg, sym, onRange){
     const L = S.look, [, up, dn] = CANDLE_SETS[L.cs] || CANDLE_SETS.classic, hollow = L.cs === 'hollow', common = {priceLineVisible: false, lastValueVisible: true, autoscaleInfoProvider: autoscale};
     if (ctype === 'candles') main = ch.addCandlestickSeries({...common, upColor: hollow ? 'rgba(0,0,0,0)' : up, downColor: dn, borderVisible: hollow, borderUpColor: up, borderDownColor: dn, wickUpColor: up, wickDownColor: dn});
     else {
-      const lw = clamp(+L.w || 2, 1, 4), mk = {crosshairMarkerRadius: 5, crosshairMarkerBackgroundColor: ACC, crosshairMarkerBorderColor: '#000'};
+      const lw = clamp(+L.w || 2, 1, 4), mk = {lastPriceAnimation: 1, crosshairMarkerRadius: 5, crosshairMarkerBackgroundColor: ACC, crosshairMarkerBorderColor: '#000'};
       main = L.line === 'line' ? ch.addLineSeries({...common, ...mk, color: '#f5f5f7', lineWidth: lw}) : ch.addAreaSeries({...common, ...mk, lineColor: '#f5f5f7', topColor: 'rgba(245,245,247,.16)', bottomColor: 'rgba(245,245,247,0)', lineWidth: lw});
     }
     paint(true);
@@ -1560,6 +1590,7 @@ function makeChart(box, msg, sym, onRange){
     if (!drag && s2 !== sig){ sig = s2; rebuild(lv); }
     const H = paneH(), W = box.clientWidth - (ch.priceScale('right').width() || 0);
     ov.style.setProperty('--pw', W + 'px');
+    axT.style.cssText = `width:${box.clientWidth - W}px;height:${H}px`;
     for (const l of lv){
       const el = ov.querySelector(`[data-lv="${CSS.escape(l.id)}"]`); if (!el) continue;
       if (drag && drag.id === l.id) continue;
@@ -1682,13 +1713,11 @@ function chartMenu(sym, perp, chart){
   const tg = (k, l) => `<button class="pr-row" data-ind="${k}"><span class="pr-l">${l}</span><span class="toggle${m[k] ? ' on' : ''}"><i></i></span></button>`;
   openSheet(`<header><h2>${esc(a)} chart</h2><button class="x-btn" data-close aria-label="Close">×</button></header><div class="pr">
     <div class="pr-group">${tg('ema20', 'EMA 20')}${tg('ema50', 'EMA 50')}${tg('bb', 'Bollinger Bands')}${tg('vol', 'Volume')}</div>
-    <div class="pr-group">${isG(sym) ? '' : `<button class="pr-row" data-cm="pro"><span class="pr-l">Advanced chart<small>Drawing tools, 20+ indicators and replay</small></span></button>`}
-      <button class="pr-row" data-cm="swap"><span class="pr-l">${perp ? `Buy or sell ${esc(a)} (spot)` : `Trade ${esc(a)} with leverage`}<small>${perp ? 'Own the coin, no leverage' : PERPS.includes(a) ? 'Long or short, up to ' + levCap(a) + 'x' : 'Not available for this coin'}</small></span></button></div></div>`,
+    <div class="pr-group"><button class="pr-row" data-cm="swap"><span class="pr-l">${perp ? `Buy or sell ${esc(a)} (spot)` : `Trade ${esc(a)} with leverage`}<small>${perp ? 'Own the coin, no leverage' : PERPS.includes(a) ? 'Long or short, up to ' + levCap(a) + 'x' : 'Not available for this coin'}</small></span></button></div></div>`,
   {onMount: w => w.addEventListener('click', e => {
     const i = e.target.closest('[data-ind]');
     if (i){ m[i.dataset.ind] = !m[i.dataset.ind]; save(); i.querySelector('.toggle').classList.toggle('on', m[i.dataset.ind]); chart.repaint(); return; }
     const c = e.target.closest('[data-cm]'); if (!c) return;
-    if (c.dataset.cm === 'pro') openPro(sym);
     else if (perp){ closeLayer(); openToken(sym); }
     else if (PERPS.includes(a)){ closeLayer(); openPerp(sym); }
   })});
