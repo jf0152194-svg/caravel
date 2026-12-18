@@ -198,6 +198,7 @@
   sb.auth.onAuthStateChange((event, session) => {
     const was = user?.id; user = session?.user || null;
     render();
+    if (user?.id !== was) window.dispatchEvent(new CustomEvent('caravel-auth', {detail: {signedIn: !!user}}));
     if (user && user.id !== was) setTimeout(() => sync('start'), 0);
   });
   document.addEventListener('visibilitychange', () => {
@@ -207,5 +208,5 @@
   });
   window.addEventListener('online', () => user && sync('focus'));
 
-  window.CaravelCloud = {open, signedIn: () => !!user};
+  window.CaravelCloud = {open, signedIn: () => !!user, user: () => user, sb};  // social.js reads profiles, follows and ideas through the same client
 })();

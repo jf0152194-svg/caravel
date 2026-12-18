@@ -704,3 +704,34 @@ button.hist:active{background:var(--card2)}
 .seg-chips button.on{background:var(--text);color:#000}
 .sr-h{display:flex;align-items:center;justify-content:space-between}
 .sr-h button{font-size:13px;font-weight:600;color:var(--acc)}
+
+/* Social: public profiles, follows, ideas (social.js) */
+.so-sec{margin-top:18px}
+.so-pub{padding:0 16px 16px}
+.so-av{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;overflow:hidden;flex:none;background:var(--card2);color:var(--text);font-weight:700;font-size:15px}
+.so-av img{width:100%;height:100%;object-fit:cover}
+.so-av.big{width:44px;height:44px} .so-av.xl{width:84px;height:84px;font-size:32px}
+.so-who{display:flex;flex-direction:column;min-width:0;flex:1;text-align:left}
+.so-who b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .so-who small{font-size:12px;color:var(--muted)}
+.so-person{display:flex;align-items:center;gap:12px;padding:10px 12px;margin-top:8px;border-radius:20px;background:var(--card)}
+.so-fbtn{height:32px;padding:0 14px;border-radius:16px;background:var(--acc);color:#000;font-size:13px;font-weight:700;flex:none}
+.so-fbtn.on{background:var(--card2);color:var(--text)}
+.so-idea{display:block;width:100%;text-align:left;padding:14px;margin-top:10px;border-radius:22px;background:var(--card)}
+.so-ih{display:flex;align-items:center;gap:10px;width:100%}
+.so-side{font-size:12px;font-weight:700;padding:4px 10px;border-radius:12px;background:var(--card2);color:var(--muted);flex:none}
+.so-side.long{background:rgba(61,214,140,.15);color:var(--g)} .so-side.short{background:rgba(255,107,107,.15);color:var(--r)}
+.so-sym{margin:10px 0 6px;font-size:15px} .so-sym small{color:var(--muted);font-size:12px;margin-left:4px} .so-sym.big{font-size:22px;margin-top:16px}
+.so-chart{display:block;width:100%} .so-chart text{font-size:10px;font-weight:700}
+.so-nochart{border-radius:12px;background:var(--card2)}
+.so-note{margin-top:10px;font-size:14px;line-height:1.45;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}
+.so-note.big{font-size:16px;margin-top:16px}
+.so-big{margin:0 -4px}
+.so-levels{display:flex;gap:10px;margin-top:12px} .so-levels div{flex:1;padding:10px 12px;border-radius:16px;background:var(--card)} .so-levels small{display:block;font-size:12px;color:var(--muted)} .so-levels b{font-size:15px}
+.so-author{padding:6px 0;margin-top:6px}
+.so-prof{display:flex;flex-direction:column;align-items:center;text-align:center;padding:10px 0 6px;gap:4px}
+.so-pn{font-size:22px;margin-top:8px}
+.so-bio{margin-top:8px;font-size:14px;color:var(--text);max-width:320px}
+.so-stats{display:flex;width:100%;margin-top:16px;border-radius:20px;background:var(--card)} .so-stats div{flex:1;padding:12px 4px} .so-stats b{display:block;font-size:16px} .so-stats small{font-size:11px;color:var(--muted)}
+.so-form .f{margin-top:10px}
+.so-lv{display:flex;gap:8px} .so-lv .f{flex:1;min-width:0}
+.so-preview{margin:12px 0 4px;padding:8px;border-radius:16px;background:var(--card)}

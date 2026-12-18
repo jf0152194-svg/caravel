@@ -626,7 +626,8 @@ const lgScore = x => +(x.r - 0.5 * x.d).toFixed(2);
 const lgCode = () => 'CRV-' + btoa(unescape(encodeURIComponent(JSON.stringify(myStats())))).replace(/=+$/, '');
 function leagueRows(){
   const me = {...myStats(), me: true};
-  return [me, ...S.league.filter(x => x.h !== me.h)].sort((a, b) => lgScore(b) - lgScore(a));
+  const soc = (window.SOCIAL_ROWS || []).filter(x => x.h !== me.h), seen = new Set(soc.map(x => x.h));  // people you follow (social.js) win over old codes
+  return [me, ...S.league.filter(x => x.h !== me.h && !seen.has(x.h)), ...soc].sort((a, b) => lgScore(b) - lgScore(a));
 }
 function addLeagueCode(code){
   code = (code || '').trim().replace(/^CRV-/i, '');
@@ -800,7 +801,7 @@ function morph(a, b){
     if (!x){ a.appendChild(y); continue; }
     if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName || (x.nodeType === 1 && x.dataset.k !== y.dataset.k)){ a.replaceChild(y, x); continue; }
     if (x.nodeType !== 1){ if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue; continue; }
-    if (x.isEqualNode(y)) continue;
+    if (x.isEqualNode(y) || x.hasAttribute('data-keep')) continue;  // data-keep: filled in later by its owner (social.js), leave it alone
     for (const at of [...x.attributes]) if (!y.hasAttribute(at.name)) x.removeAttribute(at.name);
     for (const at of y.attributes) if (x.getAttribute(at.name) !== at.value) x.setAttribute(at.name, at.value);
     if (x.tagName === 'IMG' || x.tagName === 'INPUT') continue;
@@ -1081,18 +1082,19 @@ function openLearn(){
 
 /* ---------- League ---------- */
 const LCOL = ['#9db7f5', '#f2a7b8', '#a8e0c5', '#c9b6f5', '#f5c99d'];
-const lav = (x, big) => x.me ? `<span class="lav${big ? ' big' : ''}">${avatarHTML()}</span>` : `<span class="lav${big ? ' big' : ''}" style="--c:${LCOL[[...x.h].reduce((a, c) => a + c.charCodeAt(0), 0) % 5]}">${esc((x.h[0] || '?').toUpperCase())}</span>`;
+const lav = (x, big) => x.me ? `<span class="lav${big ? ' big' : ''}">${avatarHTML()}</span>` : x.av ? `<span class="lav${big ? ' big' : ''}"><img class="av-img" src="${x.av}" alt=""></span>` : `<span class="lav${big ? ' big' : ''}" style="--c:${LCOL[[...x.h].reduce((a, c) => a + c.charCodeAt(0), 0) % 5]}">${esc((x.h[0] || '?').toUpperCase())}</span>`;
 function renderLeague(v){
   const rows = leagueRows();
   const podium = rows.length > 1 ? `<div class="podium">${[1, 0, 2].filter(i => rows[i]).map(i => `<div class="pod p${i + 1}">${lav(rows[i], i === 0)}<b>${rows[i].me ? 'You' : '@' + esc(rows[i].h)}</b><span class="num ${cls(rows[i].r)}">${fmtPct(rows[i].r)}</span><div class="step num">${i + 1}</div></div>`).join('')}</div>` : '';
   v.innerHTML = `<h2 class="h2 lg-title">League</h2>
     <p class="lg-intro">Everyone starts with the same $10,000. Ranked by return minus half of the worst drop, so steady beats lucky.</p>
     ${podium}
-    <div style="margin-top:${podium ? 0 : 14}px">${rows.map((x, i) => `<div class="lrow${x.me ? ' me' : ''}"><span class="rk num${i === 0 ? ' g' : ''}">${i + 1}</span>${lav(x)}<span class="nm"><b>${x.me ? 'You' : '@' + esc(x.h)}</b><small class="num">${x.n} trades · worst drop ${x.d.toFixed(1)}%</small></span><span class="r num ${cls(x.r)}">${fmtPct(x.r)}</span>${x.me ? '<span class="del"></span>' : `<button class="del" data-lgdel="${esc(x.h)}" aria-label="Remove @${esc(x.h)}">×</button>`}</div>`).join('')}</div>
+    <div style="margin-top:${podium ? 0 : 14}px">${rows.map((x, i) => `<div class="lrow${x.me ? ' me' : ''}"${x.social ? ` data-u="${esc(x.h)}"` : ''}><span class="rk num${i === 0 ? ' g' : ''}">${i + 1}</span>${lav(x)}<span class="nm"><b>${x.me ? 'You' : '@' + esc(x.h)}</b><small class="num">${x.n} trades · worst drop ${x.d.toFixed(1)}%</small></span><span class="r num ${cls(x.r)}">${fmtPct(x.r)}</span>${x.me || x.social ? '<span class="del"></span>' : `<button class="del" data-lgdel="${esc(x.h)}" aria-label="Remove @${esc(x.h)}">×</button>`}</div>`).join('')}</div>
     ${rows.length < 2 ? '<div class="empty"><b>Just you so far</b>Invite friends below and see who trades best.</div>' : ''}
     <div class="invite"><b>Invite friends</b><small>Send your code. They paste it in their Caravel, and you paste theirs here. Send a fresh code to update your score.</small>
       <button class="btn gold" data-lgcopy>Copy my code</button>
       <div class="in"><input id="lg-in" autocomplete="off" placeholder="Paste a friend’s code (CRV-…)"><button class="btn dark" data-lgadd style="height:46px">Add</button></div></div>`;
+  window.Social && Social.league(v);
 }
 function onLeagueClick(e){
   const t = e.target;
@@ -1139,6 +1141,7 @@ function renderProfile(v){
     </div>
     <div class="px-tabs"><div class="seg2">${[['open', 'Open'], ['closed', 'Closed'], ['notes', 'Notes']].map(([k, l]) => `<button data-ptab="${k}" class="${PTAB === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     <div style="padding:12px 16px 0">${tab}</div></div>`;
+  window.Social && Social.profile(v);
 }
 function histRow(h){
   const a = base(h.sym), perp = h.type === 'perp';
@@ -1892,11 +1895,13 @@ function wireMarket(w, L, sym, perp, paintLive){
 function chartMenu(sym, perp, chart){
   const a = base(sym), m = S.mini;
   openSheet(`<header><h2>${esc(a)} chart</h2><button class="x-btn" data-close aria-label="Close">×</button></header><div class="pr">
+    <div class="pr-group"><button class="pr-row" data-cm="idea"><span class="pr-l">Share an idea<small>Your chart, a side and a note, by link</small></span></button></div>
     <div class="pr-group"><button class="pr-row" data-cm="ind"><span class="pr-l">Indicators<small>${IND.filter(d => m[d.k]).map(d => d.short).join(', ') || 'None on the chart'}</small></span></button></div>
     <div class="pr-group"><button class="pr-row" data-cm="swap"><span class="pr-l">${perp ? `Buy or sell ${esc(a)} (spot)` : `Trade ${esc(a)} with leverage`}<small>${perp ? 'Own the coin, no leverage' : PERPS.includes(a) ? 'Long or short, up to ' + levCap(a) + 'x' : 'Not available for this coin'}</small></span></button></div></div>`,
   {onMount: w => w.addEventListener('click', e => {
     const c = e.target.closest('[data-cm]'); if (!c) return;
     if (c.dataset.cm === 'ind'){ closeLayer(); setTimeout(() => indicatorSheet(chart), 60); }
+    else if (c.dataset.cm === 'idea'){ closeLayer(); setTimeout(() => window.Social ? Social.shareIdea(sym, perp, chart) : toast('Sign in to share ideas.', 'warn'), 60); }
     else if (perp){ closeLayer(); openToken(sym); }
     else if (PERPS.includes(a)){ closeLayer(); openPerp(sym); }
   })});
@@ -2509,5 +2514,5 @@ function openOnboarding(){
   setTimeout(loadCgIcons, 2500);
   setInterval(() => { if (TAB === 'perps' || LAYERS.length) loadAll(); }, 60000);
   if (S.onboarded == null){ S.onboarded = !(freshAccount() && S.profile.handle === 'caravel'); save(); }
-  if (!S.onboarded && !/access_token|type=magiclink/.test(location.hash)) setTimeout(openOnboarding, document.getElementById('splash') ? 1700 : 450);
+  if (!S.onboarded && !/access_token|type=magiclink/.test(location.hash) && !/[?&][ui]=/.test(location.search)) setTimeout(openOnboarding, document.getElementById('splash') ? 1700 : 450);
 })();
