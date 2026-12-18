@@ -369,10 +369,23 @@ body.drawer-open .drawer-bg{opacity:1;pointer-events:auto}
 .dots{display:flex;gap:6px;justify-content:center} .dots i{width:6px;height:6px;border-radius:3px;background:var(--line2);transition:width .3s var(--spring)} .dots i.on{width:20px;background:var(--acc)}
 
 /* ---------- Toasts ---------- */
-#toasts{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + var(--safe-t));z-index:100;width:min(92vw,480px);display:flex;flex-direction:column;gap:8px;pointer-events:none}
-.toast{padding:13px 16px;border-radius:18px;font-size:14.5px;pointer-events:auto;animation:tin .45s var(--spring)}
-.toast.ok{box-shadow:inset 3px 0 0 var(--g),0 12px 34px rgba(0,0,0,.55)} .toast.err{box-shadow:inset 3px 0 0 var(--r),0 12px 34px rgba(0,0,0,.55)} .toast.warn{box-shadow:inset 3px 0 0 var(--acc),0 12px 34px rgba(0,0,0,.55)}
-@keyframes tin{from{transform:translateY(-20px) scale(.96);opacity:0}}
+/* Notifications: Dynamic Island pill (sits over the iPhone island and grows out of it) */
+#toasts{position:fixed;left:50%;transform:translateX(-50%);top:max(8px, calc(var(--safe-t) - 48px));z-index:100;width:min(calc(100vw - 20px),380px);display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.isl{pointer-events:auto;width:100%;display:flex;align-items:center;gap:11px;padding:11px 12px 11px 11px;min-height:54px;border-radius:28px;background:#000;color:var(--text);
+  box-shadow:0 0 0 1px rgba(255,255,255,.07),0 14px 36px rgba(0,0,0,.6);touch-action:none;cursor:default;
+  animation:isl-in .55s cubic-bezier(.32,1.25,.5,1) both}
+.isl>*{animation:isl-c .3s ease .18s both}
+.isl.out{animation:isl-out .4s cubic-bezier(.6,0,.4,1) both}.isl.out>*{animation:isl-c-out .15s ease both}
+@keyframes isl-in{from{clip-path:inset(0 calc(50% - 63px) calc(100% - 37px) calc(50% - 63px) round 19px)}to{clip-path:inset(0 0 0 0 round 28px)}}
+@keyframes isl-out{to{clip-path:inset(0 calc(50% - 63px) calc(100% - 37px) calc(50% - 63px) round 19px);opacity:.2}}
+@keyframes isl-c{from{opacity:0;filter:blur(4px)}} @keyframes isl-c-out{to{opacity:0}}
+.isl-ic{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(239,196,88,.14);color:var(--acc)}
+.isl-ic svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.isl.ok .isl-ic{background:rgba(61,214,140,.15);color:var(--g)} .isl.err .isl-ic{background:rgba(255,107,107,.15);color:var(--r)}
+.isl-t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.isl-t b{font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis} .isl-t b b{font-weight:700}
+.isl-t small{font-size:12.5px;color:var(--muted);margin-top:2px}
+.isl .tundo{flex:none;margin:0;height:32px;padding:0 14px;border-radius:16px;background:rgba(239,196,88,.14);color:var(--acc);font-weight:700;font-size:13.5px}
 
 /* ---------- Share card ---------- */
 .share-prev{width:100%;border-radius:22px;display:block}
@@ -491,9 +504,9 @@ body:has(#splash) .shell{animation:app-in .6s var(--spring) 1.4s both}
 /* 24h change in green / red on coin rows (Perps, Tokens, Watchlist) */
 .row .vl small.up{color:var(--g)} .row .vl small.down{color:var(--r)}
 /* Coin / perp page header: stays on top while scrolling, covers the status-bar strip with a solid glass bar, so nothing shows through behind it */
-.pg .pg-top{top:calc(-8px - var(--safe-t));margin-top:calc(-8px - var(--safe-t));padding-top:calc(14px + var(--safe-t));padding-bottom:10px;
+.pg .pg-top,.sheet.full .pg-top{top:calc(-8px - var(--safe-t));margin-top:calc(-8px - var(--safe-t));padding-top:calc(14px + var(--safe-t));padding-bottom:10px;
   background:rgba(0,0,0,.86);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
-.pg .pg-top::after{content:"";position:absolute;left:0;right:0;top:100%;height:16px;background:linear-gradient(rgba(0,0,0,.86),rgba(0,0,0,0));pointer-events:none}
+.pg .pg-top::after,.sheet.full .pg-top::after{content:"";position:absolute;left:0;right:0;top:100%;height:16px;background:linear-gradient(rgba(0,0,0,.86),rgba(0,0,0,0));pointer-events:none}
 /* Dock: drag the glass bubble between tabs */
 .dock-pill{touch-action:none;user-select:none;-webkit-user-select:none}
 .dock-pill.drag .dock-blob{transition:width .3s var(--spring),background .25s,box-shadow .25s;background:rgba(255,255,255,.17);
@@ -501,3 +514,6 @@ body:has(#splash) .shell{animation:app-in .6s var(--spring) 1.4s both}
   -webkit-backdrop-filter:blur(6px) saturate(1.6);backdrop-filter:blur(6px) saturate(1.6)}
 .dock-pill.drag button.on{color:var(--muted)}
 .dock-pill button.hov{color:var(--acc);transform:scale(1.08)}
+
+/* search screen header: same glass bar as the coin page (inline margin there would undo the pull-up) */
+.sheet.full .pg-top{margin-top:calc(-8px - var(--safe-t))!important}
