@@ -490,3 +490,7 @@ body:has(#splash) .shell{animation:app-in .6s var(--spring) 1.4s both}
 .ax-auto{position:absolute;right:6px;bottom:30px;z-index:4;height:26px;padding:0 10px;border-radius:13px;background:rgba(44,44,46,.92);color:var(--acc);font-size:12px;font-weight:700;backdrop-filter:blur(8px)}
 /* 24h change in green / red on coin rows (Perps, Tokens, Watchlist) */
 .row .vl small.up{color:var(--g)} .row .vl small.down{color:var(--r)}
+/* Coin / perp page header: stays on top while scrolling, covers the status-bar strip with a solid glass bar, so nothing shows through behind it */
+.pg .pg-top{top:calc(-8px - var(--safe-t));margin-top:calc(-8px - var(--safe-t));padding-top:calc(14px + var(--safe-t));padding-bottom:10px;
+  background:rgba(0,0,0,.86);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
+.pg .pg-top::after{content:"";position:absolute;left:0;right:0;top:100%;height:16px;background:linear-gradient(rgba(0,0,0,.86),rgba(0,0,0,0));pointer-events:none}
