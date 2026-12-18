@@ -504,9 +504,9 @@ body:has(#splash) .shell{animation:app-in .6s var(--spring) 1.4s both}
 /* 24h change in green / red on coin rows (Perps, Tokens, Watchlist) */
 .row .vl small.up{color:var(--g)} .row .vl small.down{color:var(--r)}
 /* Coin / perp page header: stays on top while scrolling, covers the status-bar strip with a solid glass bar, so nothing shows through behind it */
-.pg .pg-top{top:calc(-8px - var(--safe-t));margin-top:calc(-8px - var(--safe-t));padding-top:calc(14px + var(--safe-t));padding-bottom:10px;
+.pg .pg-top,.sheet.full .pg-top{top:calc(-8px - var(--safe-t));margin-top:calc(-8px - var(--safe-t));padding-top:calc(14px + var(--safe-t));padding-bottom:10px;
   background:rgba(0,0,0,.86);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
-.pg .pg-top::after{content:"";position:absolute;left:0;right:0;top:100%;height:16px;background:linear-gradient(rgba(0,0,0,.86),rgba(0,0,0,0));pointer-events:none}
+.pg .pg-top::after,.sheet.full .pg-top::after{content:"";position:absolute;left:0;right:0;top:100%;height:16px;background:linear-gradient(rgba(0,0,0,.86),rgba(0,0,0,0));pointer-events:none}
 /* Dock: drag the glass bubble between tabs */
 .dock-pill{touch-action:none;user-select:none;-webkit-user-select:none}
 .dock-pill.drag .dock-blob{transition:width .3s var(--spring),background .25s,box-shadow .25s;background:rgba(255,255,255,.17);
@@ -514,3 +514,6 @@ body:has(#splash) .shell{animation:app-in .6s var(--spring) 1.4s both}
   -webkit-backdrop-filter:blur(6px) saturate(1.6);backdrop-filter:blur(6px) saturate(1.6)}
 .dock-pill.drag button.on{color:var(--muted)}
 .dock-pill button.hov{color:var(--acc);transform:scale(1.08)}
+
+/* search screen header: same glass bar as the coin page (inline margin there would undo the pull-up) */
+.sheet.full .pg-top{margin-top:calc(-8px - var(--safe-t))!important}
