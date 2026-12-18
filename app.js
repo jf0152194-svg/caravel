@@ -83,11 +83,24 @@ if (navigator.standalone){
   fixH(); addEventListener('resize', fixH); addEventListener('orientationchange', () => setTimeout(fixH, 300));
 }
 /* ---------------- Toasts & sheets (cloud.js uses toast/openModal/closeModal) ---------------- */
+/* Notifications: a black "Dynamic Island" pill that grows out of the top of the screen, one at a time.
+   First " · " part is the title, the rest the detail line; an Undo button moves to the right. */
+const ISL_IC = {ok: '<path d="M6 12.5l4 4 8-9"/>', err: '<path d="M7 7l10 10M17 7 7 17"/>', warn: '<path d="M12 7v6M12 17h.01"/>', '': '<path d="M12 8h.01M12 11v6"/>'};
 function toast(msg, type = ''){
-  const box = $('#toasts'), el = document.createElement('div');
-  el.className = 'toast glass ' + type; el.innerHTML = msg;
+  const box = $('#toasts'); msg = String(msg);
+  const act = (msg.match(/<button[^>]*class="tundo"[\s\S]*?<\/button>/) || [''])[0];
+  const parts = msg.replace(act, '').trim().split(' · '), title = parts[0], sub = parts.slice(1).join(' · ');
+  const old = box.querySelector('.isl:not(.out)'); if (old){ clearTimeout(old._t); old.remove(); }
+  const el = document.createElement('div');
+  el.className = 'isl ' + type; el.setAttribute('role', type === 'err' ? 'alert' : 'status');
+  el.innerHTML = `<span class="isl-ic"><svg viewBox="0 0 24 24">${ISL_IC[type] ?? ISL_IC['']}</svg></span><span class="isl-t"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span>${act}`;
   box.replaceChildren(el);
-  setTimeout(() => { el.style.transition = 'opacity .3s, transform .3s'; el.style.opacity = 0; el.style.transform = 'translateY(-10px)'; setTimeout(() => el.remove(), 320); }, 3800);
+  if (type === 'err') haptic(20);
+  const bye = () => { if (el.classList.contains('out')) return; clearTimeout(el._t); el.classList.add('out'); setTimeout(() => el.remove(), 420); };
+  el._t = setTimeout(bye, act ? 5000 : 3600);
+  let y0 = null;
+  el.addEventListener('pointerdown', e => { y0 = e.clientY; });
+  el.addEventListener('pointerup', e => { if (y0 == null) return; const dy = e.clientY - y0; y0 = null; if (dy < -20 || (!e.target.closest('button') && Math.abs(dy) < 6)) bye(); });
 }
 function haptic(ms = 8){ try { navigator.vibrate && navigator.vibrate(ms); } catch {} }
 
@@ -769,7 +782,7 @@ function swipeAct(act, w){
     const i = S.watch.indexOf(v); if (i < 0) return renderTab(true);
     S.watch.splice(i, 1); save(); syncStream(); w.classList.add('gone');
     setTimeout(() => renderTab(true), 220);
-    toast(`${esc(base(v))} removed from your watchlist. <button class="tundo" data-undo="${v}:${i}">Undo</button>`, 'ok');
+    toast(`${esc(base(v))} removed · From your watchlist <button class="tundo" data-undo="${v}:${i}">Undo</button>`, 'ok');
   } else if (k === 'close'){
     const p = S.positions.find(x => x.id === v); renderTab(true); if (p) openClosePos(p);
   }
@@ -777,7 +790,7 @@ function swipeAct(act, w){
 document.getElementById('toasts').addEventListener('click', e => {
   const u = e.target.closest('[data-undo]'); if (!u) return;
   const [sym, i] = u.dataset.undo.split(':'); if (!S.watch.includes(sym)) S.watch.splice(+i, 0, sym);
-  save(); syncStream(); renderTab(true); u.closest('.toast').remove();
+  save(); syncStream(); renderTab(true); u.closest('.isl')?.remove();
 });
 function posRow(p){
   const a = base(p.sym), u = posUpnl(p), pct = u / p.margin * 100;
